@@ -82,6 +82,15 @@
   .stepper button:disabled { color: var(--ink-3); cursor: default; }
   .stepper span { min-width: 28px; text-align: center; font-weight: 700; }
   .qty-static { color: var(--ink-2); font-size: 12.5px; }
+  .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .opt {
+    border: 1px solid var(--line); background: #fff; color: var(--ink);
+    border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px;
+    cursor: pointer; min-height: 30px;
+  }
+  .opt[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft); color: var(--brand); font-weight: 700; }
+  .opt:disabled { color: var(--ink-3); text-decoration: line-through; cursor: default; background: #fafafa; }
+  .item .specs.changed { color: var(--brand); font-weight: 600; }
 
   /* ── الحساب ── */
   .row { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; color: var(--ink-2); }
@@ -167,6 +176,7 @@
   let data = null;      // payload
   let editing = false;
   let qty = {};         // id → الكمية الجديدة
+  let vari = {};        // id → المقاس/اللون الجديد (id التوليفة)
 
   // ── أرقام ──
   const fmt = (n) => {
@@ -266,10 +276,21 @@
              <button type="button" data-id="${esc(i.id)}" data-d="-1" aria-label="قلّل" ${q <= min ? 'disabled' : ''}>−</button>
            </div>`
         : `<div class="qty-static num">الكمية: ${q}</div>`;
+      const opts = Array.isArray(i.options) ? i.options : [];
+      const curV = vari[i.id] ?? i.variant;
+      const curOpt = opts.find((x) => x.id === curV);
+      const changedV = curV !== i.variant && curOpt;
+      const specs = changedV ? curOpt.label : i.specs;
+      const picker = editing && e.variant !== false && opts.length > 1 && q > 0
+        ? `<div class="opts" role="group" aria-label="المقاس أو اللون">${opts.map((x) =>
+            `<button type="button" class="opt" data-item="${esc(i.id)}" data-v="${esc(x.id)}"
+               aria-pressed="${x.id === curV}" ${x.out ? 'disabled title="خلص"' : ''}>${esc(x.label)}</button>`).join('')}</div>`
+        : '';
       return `<div class="item ${q === 0 ? 'removed' : ''}">
         <div class="info">
           <div class="name">${esc(i.name)}</div>
-          ${i.specs ? `<div class="specs">${esc(i.specs)}</div>` : ''}
+          ${specs ? `<div class="specs ${changedV ? 'changed' : ''}">${esc(specs)}</div>` : ''}
+          ${picker}
           ${control}
         </div>
         <div class="price num">${fmt((Number(i.price) || 0) * q)}</div>
@@ -322,6 +343,16 @@
       if (n !== undefined) $('notes').value = n;
     }));
 
+    app.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.item;
+      const item = (o.items || []).find((i) => String(i.id) === id);
+      const a = $('addr')?.value, n = $('notes')?.value;
+      if (b.dataset.v === item.variant) delete vari[id]; else vari[id] = b.dataset.v;
+      render();
+      if (a !== undefined) $('addr').value = a;
+      if (n !== undefined) $('notes').value = n;
+    }));
+
     // ── الأزرار تحت ──
     const bar = $('barIn');
     if (!editing) {
@@ -332,7 +363,7 @@
     } else {
       bar.innerHTML = `<button class="btn ghost" id="bCancel">رجوع</button>
         <button class="btn primary" id="bSend">ابعت التعديل للمحل</button>`;
-      $('bCancel').onclick = () => { editing = false; qty = {}; render(); };
+      $('bCancel').onclick = () => { editing = false; qty = {}; vari = {}; render(); };
       $('bSend').onclick = () => send('edit');
     }
     $('bar').hidden = false;
@@ -354,13 +385,17 @@
     let edits = null;
     if (action === 'edit') {
       const o = data.order;
-      const items = (o.items || []).map((i) => ({ id: i.id, qty: qty[i.id] ?? i.qty }));
+      const items = (o.items || []).map((i) => {
+        const r = { id: i.id, qty: qty[i.id] ?? i.qty };
+        if (vari[i.id] && vari[i.id] !== i.variant && r.qty > 0) r.variant = vari[i.id];
+        return r;
+      });
       const address = $('addr') ? $('addr').value.trim() : undefined;
       const notes = $('notes') ? $('notes').value.trim() : '';
-      const changedItems = items.some((i, k) => i.qty !== o.items[k].qty);
+      const changedItems = items.some((i, k) => i.qty !== o.items[k].qty || i.variant);
       const changedAddr = address !== undefined && address !== (o.address || '').trim();
       if (!changedItems && !changedAddr && !notes) {
-        alert('مفيش تغيير. عدّل الكمية أو العنوان أو اكتب ملاحظة.');
+        alert('مفيش تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.');
         btns.forEach((b) => (b.disabled = false));
         return;
       }

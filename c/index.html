@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>تأكيد الطلب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --brand: #4F46E5;
+    --brand-ink: #fff;
+    --brand-soft: rgba(79, 70, 229, .08);
+    --bg: #EEF0F4;
+    --card: #fff;
+    --ink: #101828;
+    --ink-2: #475467;
+    --ink-3: #98A2B3;
+    --line: #EAECF0;
+    --ok: #047857;
+    --ok-soft: #ECFDF3;
+    --warn: #B54708;
+    --warn-soft: #FFFAEB;
+    --shadow: 0 1px 2px rgba(16,24,40,.05), 0 4px 12px rgba(16,24,40,.04);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: Cairo, system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    background: var(--bg); color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px 120px; }
+
+  /* ── رأس المحل ── */
+  .hero {
+    background: var(--brand); color: var(--brand-ink);
+    padding: 28px 20px 56px; text-align: center;
+  }
+  .logo {
+    width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 10px;
+    background: rgba(255,255,255,.18); display: grid; place-items: center;
+    font-size: 24px; font-weight: 700; overflow: hidden;
+  }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .store { font-size: 19px; font-weight: 700; margin: 0; }
+  .tagline { font-size: 13px; opacity: .85; margin: 2px 0 0; }
+
+  .card {
+    background: var(--card); border-radius: 18px; box-shadow: var(--shadow);
+    padding: 18px; margin-top: 12px;
+  }
+  .card.lift { margin-top: -36px; }
+  h2 { font-size: 15px; margin: 0 0 12px; }
+  .hello { font-size: 18px; font-weight: 700; margin: 0 0 4px; }
+  .muted { color: var(--ink-2); font-size: 13.5px; line-height: 1.7; margin: 0; }
+  .num { font-variant-numeric: tabular-nums; }
+  .chip {
+    display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 10px;
+    border-radius: 999px; background: var(--brand-soft); color: var(--brand);
+    margin-top: 8px;
+  }
+
+  /* ── المنتجات ── */
+  .item { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .item:first-of-type { border-top: 0; padding-top: 0; }
+  .item .info { flex: 1; min-width: 0; }
+  .item .name { font-weight: 600; font-size: 14.5px; }
+  .item .specs { color: var(--ink-3); font-size: 12.5px; }
+  .item .price { font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .item.removed .name, .item.removed .price { text-decoration: line-through; color: var(--ink-3); }
+
+  .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; }
+  .stepper button {
+    width: 34px; height: 32px; border: 0; background: none; font-size: 18px; color: var(--ink);
+    cursor: pointer; font-family: inherit;
+  }
+  .stepper button:disabled { color: var(--ink-3); cursor: default; }
+  .stepper span { min-width: 28px; text-align: center; font-weight: 700; }
+  .qty-static { color: var(--ink-2); font-size: 12.5px; }
+
+  /* ── الحساب ── */
+  .row { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 0; color: var(--ink-2); }
+  .row.total { color: var(--ink); font-weight: 700; font-size: 15px; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
+  .row.due { color: var(--ink); font-weight: 700; font-size: 16px; }
+  .row.due span:last-child { color: var(--brand); }
+  .row .num, .item .price { direction: ltr; unicode-bidi: isolate; }
+  .note { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
+
+  label { display: block; font-size: 13px; color: var(--ink-2); margin: 10px 0 6px; }
+  textarea {
+    width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px;
+    font-family: inherit; font-size: 14px; color: var(--ink); resize: vertical; min-height: 64px;
+    background: #fff;
+  }
+  textarea:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
+
+  /* ── الأزرار ── */
+  .bar {
+    position: fixed; inset-inline: 0; bottom: 0; background: rgba(238,240,244,.92);
+    backdrop-filter: blur(8px); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .bar .in { max-width: 480px; margin: 0 auto; display: flex; gap: 10px; }
+  .btn {
+    flex: 1; height: 50px; border-radius: 14px; border: 0; font-family: inherit;
+    font-size: 15.5px; font-weight: 700; cursor: pointer;
+  }
+  .btn.primary { background: var(--brand); color: var(--brand-ink); }
+  .btn.ghost { background: #fff; color: var(--ink); box-shadow: var(--shadow); flex: 0 0 auto; padding: 0 18px; }
+  .btn:disabled { opacity: .6; cursor: default; }
+
+  /* ── الحالات ── */
+  .state { text-align: center; padding: 28px 18px; }
+  .badge {
+    width: 64px; height: 64px; border-radius: 50%; margin: 0 auto 14px; display: grid; place-items: center;
+  }
+  .badge.ok { background: var(--ok-soft); color: var(--ok); }
+  .badge.wait { background: var(--warn-soft); color: var(--warn); }
+  .badge.err { background: #F2F4F7; color: var(--ink-2); }
+  .state h1 { font-size: 19px; margin: 0 0 6px; }
+
+  .links { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .links a {
+    font-size: 13px; color: var(--brand); text-decoration: none; padding: 6px 12px; border-radius: 999px;
+    background: var(--brand-soft); font-weight: 600;
+  }
+  .foot { text-align: center; color: var(--ink-3); font-size: 11.5px; margin-top: 22px; }
+  .foot a { color: inherit; }
+
+  .skel { height: 14px; border-radius: 7px; background: linear-gradient(90deg,#F2F4F7,#E4E7EC,#F2F4F7); background-size: 200% 100%; animation: sh 1.2s infinite; margin: 10px 0; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header class="hero" id="hero">
+  <div class="logo" id="logo"></div>
+  <p class="store" id="store">&nbsp;</p>
+  <p class="tagline" id="tagline" hidden></p>
+</header>
+
+<main class="wrap" id="app">
+  <section class="card lift">
+    <div class="skel" style="width:40%"></div>
+    <div class="skel"></div>
+    <div class="skel" style="width:70%"></div>
+  </section>
+</main>
+
+<div class="bar" id="bar" hidden><div class="in" id="barIn"></div></div>
+
+<script>
+(() => {
+  const SUPABASE_URL = 'https://sipuriesvzlhuyojnnrl.supabase.co';
+  // مفتاح عام (publishable) — بيسمح بس بالدالتين بتوع اللينك، والجدول مقفول.
+  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpcHVyaWVzdnpsaHV5b2pubnJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NjY2MjIsImV4cCI6MjA5NDQ0MjYyMn0.092_c2j0rwQ2FdBs3kZyDrTc1YZm34q1RsnpPznm9Ug';
+
+  const $ = (id) => document.getElementById(id);
+  const app = $('app');
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
+
+  let data = null;      // payload
+  let editing = false;
+  let qty = {};         // id → الكمية الجديدة
+
+  // ── أرقام ──
+  const fmt = (n) => {
+    const cur = (data && data.order && data.order.currency) || 'ج';
+    const v = Math.round((Number(n) || 0) * 100) / 100;
+    return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + cur;
+  };
+
+  // ── لون البراند: لو فاتح أوي بنغمّقه عشان الكلام الأبيض يتقري ──
+  function applyBrand(hex) {
+    if (!/^#?[0-9a-f]{6}$/i.test(hex || '')) return;
+    hex = hex.replace('#', '');
+    let [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const lum = (c) => { c /= 255; return c <= .03928 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4); };
+    const L = () => .2126 * lum(r) + .7152 * lum(g) + .0722 * lum(b);
+    let guard = 0;
+    while ((1.05 / (L() + .05)) < 4.5 && guard++ < 20) { r *= .88; g *= .88; b *= .88; }
+    const c = `rgb(${r | 0}, ${g | 0}, ${b | 0})`;
+    document.documentElement.style.setProperty('--brand', c);
+    document.documentElement.style.setProperty('--brand-soft', `rgba(${r | 0}, ${g | 0}, ${b | 0}, .09)`);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', c);
+  }
+
+  function header(p) {
+    const s = p.store || {};
+    $('store').textContent = s.name || 'تأكيد الطلب';
+    document.title = (s.name ? s.name + ' · ' : '') + 'تأكيد الطلب';
+    if (s.tagline) { $('tagline').textContent = s.tagline; $('tagline').hidden = false; }
+    const logo = $('logo');
+    if (s.logo && /^https:\/\//.test(s.logo)) {
+      logo.innerHTML = `<img alt="" src="${esc(s.logo)}">`;
+    } else {
+      logo.textContent = (s.name || 'O').trim().charAt(0);
+    }
+    applyBrand(s.color);
+  }
+
+  function linksHtml(s) {
+    const L = (s && s.links) || {};
+    const names = { instagram: 'إنستجرام', facebook: 'فيسبوك', tiktok: 'تيك توك', website: 'الموقع' };
+    const out = Object.keys(names)
+      .filter((k) => typeof L[k] === 'string' && /^https:\/\//.test(L[k]))
+      .map((k) => `<a href="${esc(L[k])}" target="_blank" rel="noopener">${names[k]}</a>`);
+    if (s && s.whatsapp && /^\d{8,15}$/.test(s.whatsapp)) {
+      out.unshift(`<a href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener">كلّم المحل</a>`);
+    }
+    return out.length ? `<div class="links">${out.join('')}</div>` : '';
+  }
+
+  const foot = `<p class="foot">الصفحة دي من المحل عن طريق Ordaxo · <a href="https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html">الخصوصية</a></p>`;
+
+  // ── الحالات النهائية ──
+  const ICONS = {
+    ok: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+    wait: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    err: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
+  };
+  function stateView(kind, title, body, store) {
+    $('bar').hidden = true;
+    app.innerHTML = `<section class="card lift state">
+      <div class="badge ${kind}">${ICONS[kind]}</div>
+      <h1>${esc(title)}</h1><p class="muted">${esc(body)}</p>
+      ${linksHtml(store)}
+    </section>${foot}`;
+  }
+
+  // ── الحساب (بيتحسب تاني لو العميل غيّر الكميات) ──
+  function totals() {
+    const o = data.order;
+    const items = o.items || [];
+    const changed = editing || Object.keys(qty).length;
+    const sub = changed
+      ? items.reduce((s, i) => s + (Number(i.price) || 0) * (qty[i.id] ?? i.qty), 0)
+      : Number(o.subtotal) || 0;
+    const delivery = Number(o.delivery) || 0;
+    const discount = Math.min(Number(o.discount) || 0, sub);
+    const total = changed ? sub + delivery - discount : Number(o.total) || 0;
+    const paid = Number(o.paid) || 0;
+    return { sub, delivery, discount, total, paid, due: Math.max(0, total - paid) };
+  }
+
+  function render() {
+    const p = data, o = p.order || {}, c = p.customer || {}, e = p.edits || {};
+    const t = totals();
+    const g = c.gender;
+    const hi = c.name ? `أهلاً ${esc(c.name.split(' ')[0])}` : 'أهلاً بيك';
+    const review = g === 'f' ? 'راجعي طلبك وأكّديه' : g === 'm' ? 'راجع طلبك وأكّده' : 'راجع الطلب وأكّده';
+
+    const itemsHtml = (o.items || []).map((i) => {
+      const q = qty[i.id] ?? i.qty;
+      const canRemove = e.remove !== false;
+      const min = canRemove ? 0 : 1;
+      const control = editing && e.quantity !== false
+        ? `<div class="stepper">
+             <button type="button" data-id="${esc(i.id)}" data-d="1" aria-label="زوّد" ${q >= 99 ? 'disabled' : ''}>+</button>
+             <span class="num">${q}</span>
+             <button type="button" data-id="${esc(i.id)}" data-d="-1" aria-label="قلّل" ${q <= min ? 'disabled' : ''}>−</button>
+           </div>`
+        : `<div class="qty-static num">الكمية: ${q}</div>`;
+      return `<div class="item ${q === 0 ? 'removed' : ''}">
+        <div class="info">
+          <div class="name">${esc(i.name)}</div>
+          ${i.specs ? `<div class="specs">${esc(i.specs)}</div>` : ''}
+          ${control}
+        </div>
+        <div class="price num">${fmt((Number(i.price) || 0) * q)}</div>
+      </div>`;
+    }).join('');
+
+    app.innerHTML = `
+      <section class="card lift">
+        <p class="hello">${hi}</p>
+        <p class="muted">${review}. لو فيه حاجة محتاجة تتغيّر ${e.enabled ? 'دوس «عايز أعدّل».' : 'كلّم المحل.'}</p>
+        <span class="chip num">طلب ${esc(o.number || '')}</span>
+      </section>
+
+      <section class="card">
+        <h2>المنتجات</h2>
+        ${itemsHtml}
+      </section>
+
+      <section class="card">
+        <h2>الحساب</h2>
+        <div class="row"><span>المنتجات</span><span class="num">${fmt(t.sub)}</span></div>
+        ${t.delivery ? `<div class="row"><span>الشحن</span><span class="num">${fmt(t.delivery)}</span></div>` : ''}
+        ${t.discount ? `<div class="row"><span>الخصم</span><span class="num">−${fmt(t.discount)}</span></div>` : ''}
+        <div class="row total"><span>الإجمالي</span><span class="num">${fmt(t.total)}</span></div>
+        ${t.paid ? `<div class="row"><span>المدفوع</span><span class="num">${fmt(t.paid)}</span></div>` : ''}
+        <div class="row due"><span>${t.due ? 'هتدفع عند الاستلام' : 'الطلب مدفوع بالكامل'}</span><span class="num">${t.due ? fmt(t.due) : ''}</span></div>
+        ${editing ? '<p class="note">الحساب بعد التعديل تقريبي، والمحل بيأكّده.</p>' : ''}
+      </section>
+
+      <section class="card">
+        <h2>التوصيل</h2>
+        ${editing && e.address !== false
+          ? `<label for="addr">العنوان</label><textarea id="addr" maxlength="400">${esc(o.address || '')}</textarea>
+             <label for="notes">ملاحظة للمحل (اختياري)</label><textarea id="notes" maxlength="400" placeholder="مثلاً: التوصيل بعد الساعة 5"></textarea>`
+          : `<p class="muted">${esc(o.address || '—')}</p>
+             ${o.shipping ? `<p class="muted">شركة الشحن: ${esc(o.shipping)}</p>` : ''}`}
+      </section>
+      ${linksHtml(p.store)}
+      ${foot}`;
+
+    app.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.id;
+      const item = (o.items || []).find((i) => String(i.id) === id);
+      const min = e.remove !== false ? 0 : 1;
+      const next = Math.max(min, Math.min(99, (qty[id] ?? item.qty) + Number(b.dataset.d)));
+      // الاحتفاظ بالعنوان المكتوب قبل إعادة الرسم
+      const a = $('addr')?.value, n = $('notes')?.value;
+      qty[id] = next; render();
+      if (a !== undefined) $('addr').value = a;
+      if (n !== undefined) $('notes').value = n;
+    }));
+
+    // ── الأزرار تحت ──
+    const bar = $('barIn');
+    if (!editing) {
+      bar.innerHTML = `${e.enabled ? '<button class="btn ghost" id="bEdit">عايز أعدّل</button>' : ''}
+        <button class="btn primary" id="bOk">${g === 'f' ? 'أكّدي الطلب' : g === 'm' ? 'أكّد الطلب' : 'تأكيد الطلب'}</button>`;
+      $('bOk').onclick = () => send('confirm');
+      if ($('bEdit')) $('bEdit').onclick = () => { editing = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+    } else {
+      bar.innerHTML = `<button class="btn ghost" id="bCancel">رجوع</button>
+        <button class="btn primary" id="bSend">ابعت التعديل للمحل</button>`;
+      $('bCancel').onclick = () => { editing = false; qty = {}; render(); };
+      $('bSend').onclick = () => send('edit');
+    }
+    $('bar').hidden = false;
+  }
+
+  async function rpc(name, args) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!r.ok) throw new Error('http ' + r.status);
+    return r.json();
+  }
+
+  async function send(action) {
+    const btns = document.querySelectorAll('#barIn button');
+    btns.forEach((b) => (b.disabled = true));
+    let edits = null;
+    if (action === 'edit') {
+      const o = data.order;
+      const items = (o.items || []).map((i) => ({ id: i.id, qty: qty[i.id] ?? i.qty }));
+      const address = $('addr') ? $('addr').value.trim() : undefined;
+      const notes = $('notes') ? $('notes').value.trim() : '';
+      const changedItems = items.some((i, k) => i.qty !== o.items[k].qty);
+      const changedAddr = address !== undefined && address !== (o.address || '').trim();
+      if (!changedItems && !changedAddr && !notes) {
+        alert('مفيش تغيير. عدّل الكمية أو العنوان أو اكتب ملاحظة.');
+        btns.forEach((b) => (b.disabled = false));
+        return;
+      }
+      if (items.every((i) => i.qty === 0)) {
+        alert('لو عايز تلغي الطلب كله كلّم المحل.');
+        btns.forEach((b) => (b.disabled = false));
+        return;
+      }
+      edits = { items, notes };
+      if (changedAddr) edits.address = address;
+    }
+    try {
+      const res = await rpc('order_link_respond', { p_token: token, p_action: action, p_edits: edits });
+      show(res);
+    } catch (_) {
+      btns.forEach((b) => (b.disabled = false));
+      alert('حصلت مشكلة في الاتصال. جرّب تاني.');
+    }
+  }
+
+  function show(status) {
+    const s = data && data.store;
+    const name = (s && s.name) || 'المحل';
+    switch (status) {
+      case 'confirmed':
+        return stateView('ok', 'تم تأكيد طلبك', `شكراً لثقتك. ${name} هيجهّز الطلب ويبعتهولك.`, s);
+      case 'edit_requested':
+        return stateView('wait', 'التعديل وصل للمحل', `${name} هيراجع التعديل ويرد عليك قريب.`, s);
+      case 'expired':
+        return stateView('err', 'اللينك ده خلصت مدته', `كلّم ${name} يبعتلك لينك جديد.`, s);
+      case 'cancelled':
+        return stateView('err', 'الطلب ده اتلغى', `لو ده غلط كلّم ${name}.`, s);
+      case 'pending':
+        return render();
+      default:
+        return stateView('err', 'اللينك مش شغال', 'اتأكد إنك فاتح اللينك كامل زي ما وصلك.', s);
+    }
+  }
+
+  async function load() {
+    if (!token || token.length < 12) return show('not_found');
+    try {
+      const r = await rpc('order_link_get', { p_token: token });
+      if (!r || !r.payload) return show('not_found');
+      data = r.payload;
+      header(data);
+      show(r.status);
+    } catch (_) {
+      stateView('err', 'مش قادرين نوصل للطلب', 'اتأكد من الإنترنت وجرّب تفتح اللينك تاني.');
+    }
+  }
+  load();
+})();
+</script>
+<meta name="theme-color" content="#4F46E5">
+</body>
+</html>

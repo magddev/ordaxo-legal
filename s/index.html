@@ -172,7 +172,7 @@ form{display:flex;flex-direction:column;gap:8px}
       <input id="c-name" placeholder="الاسم *" autocomplete="name">
       <input id="c-phone" placeholder="رقم الموبايل *" inputmode="tel" autocomplete="tel">
       <select id="c-gov" hidden aria-label="المحافظة"></select>
-      <textarea id="c-addr" rows="2" placeholder="العنوان بالتفصيل (المحافظة، المنطقة، الشارع) *" autocomplete="street-address"></textarea>
+      <textarea id="c-addr" rows="2" placeholder="العنوان بالتفصيل (المدينة، الحي، الشارع) *" autocomplete="street-address"></textarea>
       <textarea id="c-notes" rows="2" placeholder="ملاحظات (اختياري)"></textarea>
       <div id="c-err" class="err"></div>
       <button type="submit" class="btn-send">ابعت الطلب على واتساب</button>
@@ -331,11 +331,13 @@ function count(){ var n=0; for(var k in cart) n+=cart[k].qty; return n; }
 // zones: [{n,f}], other: سعر أي محافظة تانية (null = بيتأكد مع البائع)،
 // free: شحن مجاني لو (المجموع − الخصم) وصل له.
 var OTHER='__other__';
+function U(){ var c=D.ship&&D.ship.unit==='city';
+  return c?{one:'المدينة',pick:'اختر المدينة',other:'مدينة أخرى'}:{one:'المحافظة',pick:'اختر المحافظة',other:'محافظة أخرى'}; }
 function shipInfo(){ // {known:bool, fee, label, free:bool} أو null لو مفيش اختيار
   var S=D.ship; if(!S) return null;
   var g=$('c-gov').value; if(!g) return {known:false, fee:0, label:'', pick:true};
   var fee=null, label=g;
-  if(g===OTHER){ label='محافظة تانية'; fee=(S.other===null||S.other===undefined)?null:S.other; }
+  if(g===OTHER){ label=U().other; fee=(S.other===null||S.other===undefined)?null:S.other; }
   else { (S.zones||[]).forEach(function(z){ if(z.n===g) fee=z.f; }); }
   var base=subtotal()-discount(subtotal());
   if(fee!==null && S.free && base>=S.free) return {known:true, fee:0, label:label, free:true};
@@ -345,12 +347,12 @@ function shipInfo(){ // {known:bool, fee, label, free:bool} أو null لو مف�
 function buildGov(){
   var S=D.ship, sel=$('c-gov'); sel.textContent='';
   sel.hidden=!S; $('ship-hint').hidden=!!S;
-  $('c-addr').placeholder = S ? 'العنوان بالتفصيل (المنطقة، الشارع، رقم العمارة) *'
-                              : 'العنوان بالتفصيل (المحافظة، المنطقة، الشارع) *';
+  $('c-addr').placeholder = S ? 'العنوان بالتفصيل (الحي، الشارع، رقم المبنى) *'
+                              : 'العنوان بالتفصيل (المدينة، الحي، الشارع) *';
   if(!S) return;
-  var o=el('option',null,'اختار المحافظة *'); o.value=''; sel.appendChild(o);
+  sel.setAttribute('aria-label',U().one); var o=el('option',null,U().pick+' *'); o.value=''; sel.appendChild(o);
   (S.zones||[]).forEach(function(z){ var x=el('option',null,z.n+' — '+(z.f>0?money(z.f):'شحن مجاني')); x.value=z.n; sel.appendChild(x); });
-  var ot=el('option',null,'محافظة تانية'+(S.other!==null&&S.other!==undefined?' — '+money(S.other):' (الشحن بيتأكد)')); ot.value=OTHER; sel.appendChild(ot);
+  var ot=el('option',null,U().other+(S.other!==null&&S.other!==undefined?' — '+money(S.other):' (يُحدَّد سعر الشحن معك)')); ot.value=OTHER; sel.appendChild(ot);
   if(cust.gov){ sel.value=cust.gov; if(sel.value!==cust.gov) sel.value=''; }
 }
 function renderFab(){
@@ -512,7 +514,7 @@ function renderCart(){
   $('t-sub').textContent=money(sub); $('t-disc-row').hidden=dsc<=0; $('t-disc').textContent='− '+money(dsc);
   var shipRow=$('t-ship-row');
   if(!sh){ shipRow.hidden=true; $('t-total').textContent=money(sub-dsc)+' + الشحن'; }
-  else if(sh.pick){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن'; $('t-ship').textContent='اختار المحافظة'; $('t-total').textContent=money(sub-dsc); }
+  else if(sh.pick){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن'; $('t-ship').textContent=U().pick; $('t-total').textContent=money(sub-dsc); }
   else if(!sh.known){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن ('+sh.label+')'; $('t-ship').textContent='بيتأكد مع البائع'; $('t-total').textContent=money(sub-dsc)+' + الشحن'; }
   else { shipRow.hidden=false; $('t-ship-l').textContent='الشحن ('+sh.label+')'; $('t-ship').textContent=sh.fee>0?money(sh.fee):'مجاني'; $('t-total').textContent=money(sub-dsc+sh.fee); }
 }
@@ -563,7 +565,7 @@ $('cust').addEventListener('submit', function(e){
     L.push('الإجمالي: '+money(sub-dsc)+' + الشحن');
   }
   L.push(''); L.push('👤 الاسم: '+name); L.push('📞 الموبايل: '+phone);
-  if(sh) L.push('🗺️ المحافظة: '+sh.label);
+  if(sh) L.push('🗺️ '+U().one+': '+sh.label);
   L.push('📍 العنوان: '+addr);
   if(notes) L.push('📝 ملاحظات: '+notes);
   L.push(''); L.push('#ORDAXO');

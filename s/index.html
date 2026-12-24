@@ -509,6 +509,11 @@ function loadOnline(cfg){
     list.appendChild(w);
   }
   var h=''; try{ h=(new URLSearchParams(location.search).get('n')||'').trim().toLowerCase(); }catch(e){}
+  // اللينك الجديد: ordaxoapp.com/<اسم المتجر> (من غير ?n=)
+  if(!h && /^https?:$/.test(location.protocol)){
+    var seg=location.pathname.split('/').filter(Boolean);
+    if(seg.length===1 && /^[a-z0-9-]{3,30}$/i.test(seg[0])) h=seg[0].toLowerCase();
+  }
   if(!/^[a-z0-9-]{3,30}$/.test(h)){ msg('badLink'); return; }
   msg('loading');
   var H={'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'};
@@ -650,8 +655,9 @@ function siteSetup(){
   var st=document.documentElement.style; for(var v in V) st.setProperty(v, V[v]);
   // الخطوط مستضافة عندنا (مش من جوجل): على الموقع نفسه نجيبها من نفس الدومين،
   // وفي المعاينة جوه التطبيق (ملف محلي) من النسخة المنشورة.
-  var fb=(/^https?:$/.test(location.protocol) && /\/s\/?$/.test(location.pathname))
-    ? location.pathname.replace(/s\/?$/,'fonts/') : FONT_BASE;
+  // على github تحت /ordaxo-legal/، وعلى الدومين من الجذر (/s/ أو /<اسم المتجر>)
+  var fb=/^https?:$/.test(location.protocol)
+    ? (location.pathname.indexOf('/ordaxo-legal/')===0 ? '/ordaxo-legal/fonts/' : '/fonts/') : FONT_BASE;
   [font, bodyFont].forEach(function(f, i){
     if(!f || (i===1 && f===font)) return;
     var id='s-font-'+f.toLowerCase().replace(/ /g,'-');

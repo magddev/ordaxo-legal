@@ -303,7 +303,14 @@
   // replaceChildren بيكتب null كنص: نشيل الأجزاء الفاضية الأول
   const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false && k !== ''));
   const app = $('app');
-  const token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
+  // اللينك: ordaxoapp.com/<اسم المتجر>/<كود> أو /confirm/<كود>، والقديم ?t=<كود>
+  const segs = location.pathname.split('/').filter(Boolean);
+  let token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
+  let handle = '';
+  if (!token && segs.length === 2 && /^[a-z0-9-]{3,30}$/i.test(segs[0]) && /^[A-Za-z0-9_-]{8,40}$/.test(segs[1])) {
+    handle = segs[0].toLowerCase() === 'confirm' ? '' : segs[0].toLowerCase();
+    token = segs[1];
+  }
 
   const store = {
     get() { try { return localStorage.getItem(LANG_KEY); } catch (_) { return null; } },
@@ -635,9 +642,9 @@
   async function load() {
     setLang(lang);
     paint();
-    if (!token || token.length < 12) return show('not_found');
+    if (!token || token.length < 8) return show('not_found');
     try {
-      const r = await rpc('order_link_get', { p_token: token });
+      const r = await rpc('order_link_get', handle ? { p_token: token, p_handle: handle } : { p_token: token });
       if (!r || !r.payload) return show('not_found');
       data = r.payload;
       // لغة التاجر الافتراضية، إلا لو العميل اختار بنفسه قبل كده

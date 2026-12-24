@@ -355,8 +355,16 @@
   const fmt = (n) => {
     const o = (data && data.order) || {};
     const cur = (lang === 'en' ? o.currencyEn : o.currencyAr) || o.currency || 'ج';
-    const v = Math.round((Number(n) || 0) * 100) / 100;
-    return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + cur;
+    // كسور العملة من التطبيق (dec)؛ الروابط القديمة من غيرها = 2
+    const d = Number.isInteger(o.dec) && o.dec >= 0 && o.dec <= 3 ? o.dec : 2;
+    const f = Math.pow(10, d);
+    let v = Math.round((Number(n) || 0) * f) / f;
+    if (Object.is(v, -0)) v = 0;
+    const whole = Math.abs(v - Math.round(v)) < 1e-9;
+    return v.toLocaleString('en-US', {
+      minimumFractionDigits: whole ? 0 : d,
+      maximumFractionDigits: whole ? 0 : d,
+    }) + ' ' + cur;
   };
 
   // ── لون البراند: لو فاتح أوي بنغمّقه عشان الكلام الأبيض يتقري ──

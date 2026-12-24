@@ -405,7 +405,7 @@ ar:{
   otherProducts:'منتجات أخرى', nProduct1:'{n} منتج', nProducts:'{n} منتج', all:'الكل',
   allProducts:'كل المنتجات', results:'نتائج البحث', otherCat:'أخرى', aboutUs:'عن المتجر', seeAll:'عرض الكل', cats:'الأقسام',
   cartEmpty:'السلة فارغة', plusShip:'{m} + الشحن', shipTbd:'يُحدد مع البائع', free:'مجاني', shipOf:'الشحن ({z})',
-  codeOk:'تم تطبيق الكود', codeBad:'هذا الكود غير صحيح',
+  codeOk:'تم تطبيق الكود', codeBad:'هذا الكود غير صحيح', codeExpired:'انتهت صلاحية هذا الكود',
   fillRequired:'أكمل البيانات المطلوبة',
   previewNote:'هذه معاينة: يُرسل الطلب من الرابط الذي تشاركه مع العملاء، وليس من هنا.',
   errClosed:'المتجر لا يستقبل طلبات الآن. تواصل مع المتجر مباشرة.', errBusy:'لدى المتجر طلبات كثيرة الآن، حاول بعد قليل.',
@@ -448,7 +448,7 @@ en:{
   otherProducts:'Other products', nProduct1:'{n} product', nProducts:'{n} products', all:'All',
   allProducts:'All products', results:'Search results', otherCat:'Other', aboutUs:'About us', seeAll:'See all', cats:'Categories',
   cartEmpty:'Your cart is empty', plusShip:'{m} + shipping', shipTbd:'Confirmed by the seller', free:'Free', shipOf:'Shipping ({z})',
-  codeOk:'Code applied', codeBad:'This code is not valid',
+  codeOk:'Code applied', codeBad:'This code is not valid', codeExpired:'This code has expired',
   fillRequired:'Please complete the required details',
   previewNote:'This is a preview: orders are sent from the link you share with customers, not from here.',
   errClosed:'The store is not taking orders right now. Contact the store directly.', errBusy:'The store has a lot of orders right now, try again shortly.',
@@ -536,8 +536,11 @@ function loadOnline(cfg){
 }
 
 function boot(D){
-var PHONE = D.phone;
-var LS = 'ordaxo_cat_' + PHONE;
+// ملف المتجر أونلاين بيكتبه التاجر: الرقم أرقام بس، وبيانات العميل
+// المحفوظة بتتفصل لكل متجر (بالاسم في اللينك) عشان متجر تاني على نفس
+// الدومين مايلاقيهاش.
+var PHONE = String(D.phone||'').replace(/\D/g,'');
+var LS = 'ordaxo_cat_' + (D.submit && D.submit.handle ? 's_'+D.submit.handle : PHONE);
 var byId = {};
 D.products.forEach(function(p){
   var ix = p.img||[];
@@ -552,7 +555,22 @@ function $(id){ return document.getElementById(id); }
 function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
 function iso(s){ return '\u2068'+s+'\u2069'; } // عزل اتجاه نص التاجر جوه جملة باللغة التانية
 function cur(){ return (LANG==='en' ? D.curEn : D.curAr) || D.cur || ''; }
-function money(v){ return Math.round(v).toLocaleString('en-US') + ' ' + cur(); }
+// نفس قاعدة AppCurrency.number في التطبيق: تقريب لأقرب وحدة صغيرة للعملة،
+// والصحيح من غير كسور ("150")، والكسر بكل خانات العملة ("12.50"، "12.750").
+// ملف متجر قديم من غير مفتاح dec: بنستنتج من كود العملة.
+var DEC=(function(){
+  if(typeof D.dec==='number' && D.dec>=0 && D.dec<=3) return Math.floor(D.dec);
+  var c=String(D.curEn||D.cur||'').toUpperCase(), m={KWD:3,BHD:3,OMR:3,JOD:3,TND:3,LYD:3,LBP:0,SYP:0,IQD:0,YER:0};
+  return m.hasOwnProperty(c) ? m[c] : 2;
+})();
+function num(v){
+  v=Number(v); if(!isFinite(v)) return '-';
+  var s=Math.pow(10,DEC), n=Math.round(Math.abs(v)*s+1e-9);
+  if(n===0) return '0';
+  var w=Math.floor(n/s), f=n-w*s;
+  return (v<0?'-':'')+w.toLocaleString('en-US')+(f ? '.'+('000'+f).slice(-DEC) : '');
+}
+function money(v){ var n=num(v); return n==='-' ? n : n + ' ' + cur(); }
 function norm(s){
   return String(s||'').toLowerCase()
     .replace(/[ً-ْـ]/g,'')
@@ -1145,7 +1163,8 @@ $('code-apply').addEventListener('click', function(){
   var code=$('code').value.trim();
   if(!code){ applied=null; codeMsg=''; paintCodeMsg(); renderCart(); renderFab(); return; }
   var h=hash(code), hit=null; (D.codes||[]).forEach(function(c){ if(c.h===h) hit=c; });
-  if(hit){ applied={t:hit.t, v:hit.v, code:code.toUpperCase()}; codeMsg='codeOk'; }
+  if(hit && ((hit.x && Date.now()>hit.x) || (hit.r!==undefined && hit.r<=0))){ applied=null; codeMsg='codeExpired'; }
+  else if(hit){ applied={t:hit.t, v:hit.v, code:code.toUpperCase()}; codeMsg='codeOk'; }
   else { applied=null; codeMsg='codeBad'; }
   paintCodeMsg(); renderCart(); renderFab();
 });

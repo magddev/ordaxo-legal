@@ -221,12 +221,12 @@
       .filter((k) => typeof L[k] === 'string' && /^https:\/\//.test(L[k]))
       .map((k) => `<a href="${esc(L[k])}" target="_blank" rel="noopener">${names[k]}</a>`);
     if (s && s.whatsapp && /^\d{8,15}$/.test(s.whatsapp)) {
-      out.unshift(`<a href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener">كلّم المحل</a>`);
+      out.unshift(`<a href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener">تواصل مع المتجر</a>`);
     }
     return out.length ? `<div class="links">${out.join('')}</div>` : '';
   }
 
-  const foot = `<p class="foot">اتعمل بـ <b>Ordaxo</b> · لإدارة أوردراتك بسهولة · <a href="https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html">الخصوصية</a></p>`;
+  const foot = `<p class="foot">صُنع بواسطة <b>Ordaxo</b> · لإدارة طلباتك بسهولة · <a href="https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html">الخصوصية</a></p>`;
 
   // ── الحالات النهائية ──
   const ICONS = {
@@ -262,7 +262,7 @@
     const p = data, o = p.order || {}, c = p.customer || {}, e = p.edits || {};
     const t = totals();
     const g = c.gender;
-    const hi = c.name ? `أهلاً ${esc(c.name.split(' ')[0])}` : 'أهلاً بيك';
+    const hi = c.name ? `أهلاً ${esc(c.name.split(' ')[0])}` : 'أهلاً بك';
     const review = g === 'f' ? 'راجعي طلبك وأكّديه' : g === 'm' ? 'راجع طلبك وأكّده' : 'راجع الطلب وأكّده';
 
     const itemsHtml = (o.items || []).map((i) => {
@@ -271,9 +271,9 @@
       const min = canRemove ? 0 : 1;
       const control = editing && e.quantity !== false
         ? `<div class="stepper">
-             <button type="button" data-id="${esc(i.id)}" data-d="1" aria-label="زوّد" ${q >= 99 ? 'disabled' : ''}>+</button>
+             <button type="button" data-id="${esc(i.id)}" data-d="1" aria-label="زيادة" ${q >= 99 ? 'disabled' : ''}>+</button>
              <span class="num">${q}</span>
-             <button type="button" data-id="${esc(i.id)}" data-d="-1" aria-label="قلّل" ${q <= min ? 'disabled' : ''}>−</button>
+             <button type="button" data-id="${esc(i.id)}" data-d="-1" aria-label="تقليل" ${q <= min ? 'disabled' : ''}>−</button>
            </div>`
         : `<div class="qty-static num">الكمية: ${q}</div>`;
       const opts = Array.isArray(i.options) ? i.options : [];
@@ -284,7 +284,7 @@
       const picker = editing && e.variant !== false && opts.length > 1 && q > 0
         ? `<div class="opts" role="group" aria-label="المقاس أو اللون">${opts.map((x) =>
             `<button type="button" class="opt" data-item="${esc(i.id)}" data-v="${esc(x.id)}"
-               aria-pressed="${x.id === curV}" ${x.out ? 'disabled title="خلص"' : ''}>${esc(x.label)}</button>`).join('')}</div>`
+               aria-pressed="${x.id === curV}" ${x.out ? 'disabled title="نفد"' : ''}>${esc(x.label)}</button>`).join('')}</div>`
         : '';
       return `<div class="item ${q === 0 ? 'removed' : ''}">
         <div class="info">
@@ -300,7 +300,7 @@
     app.innerHTML = `
       <section class="card lift">
         <p class="hello">${hi}</p>
-        <p class="muted">${review}. لو فيه حاجة محتاجة تتغيّر ${e.enabled ? 'دوس «عايز أعدّل».' : 'كلّم المحل.'}</p>
+        <p class="muted">${review}. إذا كان هناك ما يحتاج إلى تعديل ${e.enabled ? 'اضغط «أريد التعديل».' : 'تواصل مع المتجر.'}</p>
         <span class="chip num">طلب ${esc(o.number || '')}</span>
       </section>
 
@@ -316,16 +316,16 @@
         ${t.discount ? `<div class="row"><span>الخصم</span><span class="num">−${fmt(t.discount)}</span></div>` : ''}
         <div class="row total"><span>الإجمالي</span><span class="num">${fmt(t.total)}</span></div>
         ${t.paid ? `<div class="row"><span>المدفوع</span><span class="num">${fmt(t.paid)}</span></div>` : ''}
-        <div class="row due"><span>${t.due ? 'هتدفع عند الاستلام' : 'الطلب مدفوع بالكامل'}</span><span class="num">${t.due ? fmt(t.due) : ''}</span></div>
-        ${editing ? '<p class="note">الحساب بعد التعديل تقريبي، والمحل بيأكّده.</p>' : ''}
+        <div class="row due"><span>${t.due ? 'المطلوب عند الاستلام' : 'الطلب مدفوع بالكامل'}</span><span class="num">${t.due ? fmt(t.due) : ''}</span></div>
+        ${editing ? '<p class="note">الحساب بعد التعديل تقريبي، ويؤكده المتجر.</p>' : ''}
       </section>
 
       <section class="card">
         <h2>التوصيل</h2>
         ${editing && e.address !== false
           ? `<label for="addr">العنوان</label><textarea id="addr" maxlength="400">${esc(o.address || '')}</textarea>
-             <label for="notes">ملاحظة للمحل (اختياري)</label><textarea id="notes" maxlength="400" placeholder="مثلاً: التوصيل بعد الساعة 5"></textarea>`
-          : `<p class="muted">${esc(o.address || '—')}</p>
+             <label for="notes">ملاحظة للمتجر (اختياري)</label><textarea id="notes" maxlength="400" placeholder="مثلاً: التوصيل بعد الساعة 5"></textarea>`
+          : `<p class="muted">${esc(o.address || '')}</p>
              ${o.shipping ? `<p class="muted">شركة الشحن: ${esc(o.shipping)}</p>` : ''}`}
       </section>
       ${linksHtml(p.store)}
@@ -356,13 +356,13 @@
     // ── الأزرار تحت ──
     const bar = $('barIn');
     if (!editing) {
-      bar.innerHTML = `${e.enabled ? '<button class="btn ghost" id="bEdit">عايز أعدّل</button>' : ''}
+      bar.innerHTML = `${e.enabled ? '<button class="btn ghost" id="bEdit">أريد التعديل</button>' : ''}
         <button class="btn primary" id="bOk">${g === 'f' ? 'أكّدي الطلب' : g === 'm' ? 'أكّد الطلب' : 'تأكيد الطلب'}</button>`;
       $('bOk').onclick = () => send('confirm');
       if ($('bEdit')) $('bEdit').onclick = () => { editing = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
     } else {
       bar.innerHTML = `<button class="btn ghost" id="bCancel">رجوع</button>
-        <button class="btn primary" id="bSend">ابعت التعديل للمحل</button>`;
+        <button class="btn primary" id="bSend">إرسال التعديل للمتجر</button>`;
       $('bCancel').onclick = () => { editing = false; qty = {}; vari = {}; render(); };
       $('bSend').onclick = () => send('edit');
     }
@@ -395,12 +395,12 @@
       const changedItems = items.some((i, k) => i.qty !== o.items[k].qty || i.variant);
       const changedAddr = address !== undefined && address !== (o.address || '').trim();
       if (!changedItems && !changedAddr && !notes) {
-        alert('مفيش تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.');
+        alert('لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.');
         btns.forEach((b) => (b.disabled = false));
         return;
       }
       if (items.every((i) => i.qty === 0)) {
-        alert('لو عايز تلغي الطلب كله كلّم المحل.');
+        alert('لإلغاء الطلب بالكامل تواصل مع المتجر.');
         btns.forEach((b) => (b.disabled = false));
         return;
       }
@@ -412,26 +412,26 @@
       show(res);
     } catch (_) {
       btns.forEach((b) => (b.disabled = false));
-      alert('حصلت مشكلة في الاتصال. جرّب تاني.');
+      alert('حدثت مشكلة في الاتصال. حاول مرة أخرى.');
     }
   }
 
   function show(status) {
     const s = data && data.store;
-    const name = (s && s.name) || 'المحل';
+    const name = (s && s.name) || 'المتجر';
     switch (status) {
       case 'confirmed':
         return stateView('ok', 'تم تأكيد طلبك', `شكراً لثقتك. ${name} هيجهّز الطلب ويبعتهولك.`, s);
       case 'edit_requested':
-        return stateView('wait', 'التعديل وصل للمحل', `${name} هيراجع التعديل ويرد عليك قريب.`, s);
+        return stateView('wait', 'وصل التعديل إلى المتجر', `${name} هيراجع التعديل ويرد عليك قريب.`, s);
       case 'expired':
-        return stateView('err', 'اللينك ده خلصت مدته', `كلّم ${name} يبعتلك لينك جديد.`, s);
+        return stateView('err', 'انتهت صلاحية هذا الرابط', `كلّم ${name} يبعتلك لينك جديد.`, s);
       case 'cancelled':
-        return stateView('err', 'الطلب ده اتلغى', `لو ده غلط كلّم ${name}.`, s);
+        return stateView('err', 'تم إلغاء هذا الطلب', `لو ده غلط كلّم ${name}.`, s);
       case 'pending':
         return render();
       default:
-        return stateView('err', 'اللينك مش شغال', 'اتأكد إنك فاتح اللينك كامل زي ما وصلك.', s);
+        return stateView('err', 'الرابط غير صالح', 'تأكد من فتح الرابط كاملًا كما وصلك.', s);
     }
   }
 
@@ -444,7 +444,7 @@
       header(data);
       show(r.status);
     } catch (_) {
-      stateView('err', 'مش قادرين نوصل للطلب', 'اتأكد من الإنترنت وجرّب تفتح اللينك تاني.');
+      stateView('err', 'تعذّر الوصول إلى الطلب', 'تأكد من اتصالك بالإنترنت ثم افتح الرابط مرة أخرى.');
     }
   }
   load();

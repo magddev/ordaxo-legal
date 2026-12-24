@@ -142,8 +142,8 @@ form{display:flex;flex-direction:column;gap:8px}
 </header>
 <div id="live-note" class="live-note" hidden></div>
 <main id="list"></main>
-<p id="empty" class="empty" hidden>مفيش منتجات بالبحث ده</p>
-<noscript><p class="empty">الصفحة محتاجة JavaScript عشان تشتغل.</p></noscript>
+<p id="empty" class="empty" hidden>لا توجد منتجات تطابق البحث</p>
+<noscript><p class="empty">تحتاج هذه الصفحة إلى تفعيل JavaScript.</p></noscript>
 
 <button id="fab" class="fab" hidden aria-label="السلة">
   <span class="fab-count" id="fab-count">0</span>
@@ -156,7 +156,7 @@ form{display:flex;flex-direction:column;gap:8px}
     <div class="sheet-head"><h2>السلة</h2><button class="x" data-close-cart aria-label="قفل">✕</button></div>
     <div id="cart-items"></div>
     <div class="code-row">
-      <input id="code" placeholder="كود خصم (لو معاك)" autocomplete="off">
+      <input id="code" placeholder="كود خصم (إن وجد)" autocomplete="off">
       <button id="code-apply" class="btn-ghost">تطبيق</button>
     </div>
     <div id="code-msg" class="code-msg"></div>
@@ -165,7 +165,7 @@ form{display:flex;flex-direction:column;gap:8px}
       <div id="t-disc-row" hidden><span>الخصم</span><span id="t-disc"></span></div>
       <div id="t-ship-row" hidden><span id="t-ship-l">الشحن</span><span id="t-ship"></span></div>
       <div class="grand"><span>الإجمالي</span><span id="t-total"></span></div>
-      <p class="hint" id="ship-hint">مصاريف الشحن بيأكدها البائع على واتساب.</p>
+      <p class="hint" id="ship-hint">يؤكد البائع تكلفة الشحن على واتساب.</p>
     </div>
     <h3>بياناتك</h3>
     <form id="cust" novalidate>
@@ -175,7 +175,7 @@ form{display:flex;flex-direction:column;gap:8px}
       <textarea id="c-addr" rows="2" placeholder="العنوان بالتفصيل (المدينة، الحي، الشارع) *" autocomplete="street-address"></textarea>
       <textarea id="c-notes" rows="2" placeholder="ملاحظات (اختياري)"></textarea>
       <div id="c-err" class="err"></div>
-      <button type="submit" class="btn-send">ابعت الطلب على واتساب</button>
+      <button type="submit" class="btn-send">إرسال الطلب عبر واتساب</button>
     </form>
   </section>
 </div>
@@ -201,22 +201,22 @@ function loadOnline(cfg){
     list.textContent='';
     var w=document.createElement('div'); w.className='empty loading';
     var p=document.createElement('p'); p.textContent=t; w.appendChild(p);
-    if(retry){ var b=document.createElement('button'); b.className='btn-ghost'; b.textContent='جرّب تاني'; b.addEventListener('click',function(){ loadOnline(cfg); }); w.appendChild(b); }
+    if(retry){ var b=document.createElement('button'); b.className='btn-ghost'; b.textContent='حاول مرة أخرى'; b.addEventListener('click',function(){ loadOnline(cfg); }); w.appendChild(b); }
     list.appendChild(w);
   }
   var h=''; try{ h=(new URLSearchParams(location.search).get('n')||'').trim().toLowerCase(); }catch(e){}
-  if(!/^[a-z0-9-]{3,30}$/.test(h)){ msg('اللينك ده ناقص. اطلب اللينك تاني من المحل.'); return; }
-  msg('بيحمّل المتجر…');
+  if(!/^[a-z0-9-]{3,30}$/.test(h)){ msg('الرابط غير مكتمل. اطلب الرابط مرة أخرى من المتجر.'); return; }
+  msg('جارٍ تحميل المتجر…');
   var H={'apikey':cfg.key,'Authorization':'Bearer '+cfg.key,'Content-Type':'application/json'};
   fetch(cfg.api+'/rest/v1/rpc/store_page_get',{method:'POST',headers:H,body:JSON.stringify({p_handle:h})})
     .then(function(r){ if(!r.ok) throw new Error('rpc'); return r.json(); })
     .then(function(pg){
-      if(!pg){ msg('المتجر ده مش موجود. اتأكد من اللينك.'); return; }
-      if(!pg.open){ msg('المتجر مقفول دلوقتي. كلّم المحل مباشرة.'); return; }
+      if(!pg){ msg('هذا المتجر غير موجود. تأكد من الرابط.'); return; }
+      if(!pg.open){ msg('المتجر مغلق حاليًا. تواصل مع المتجر مباشرة.'); return; }
       return fetch(cfg.api+'/storage/v1/object/public/public-catalogs/'+pg.owner+'/store.json?t='+Date.now(),{cache:'no-store'})
         .then(function(r){ return r.ok?r.json():null; })
         .then(function(d){
-          if(!d || !d.products){ msg('المتجر لسه بيتجهّز. جرّب بعد شوية.'); return; }
+          if(!d || !d.products){ msg('المتجر قيد التجهيز. حاول بعد قليل.'); return; }
           list.textContent='';
           d.live=''; d.submit = pg.accept ? {api:cfg.api, key:cfg.key, handle:h} : null;
           var st=document.documentElement.style;
@@ -227,7 +227,7 @@ function loadOnline(cfg){
           boot(d);
         });
     })
-    .catch(function(){ msg('مفيش نت أو حصلت مشكلة.', true); });
+    .catch(function(){ msg('لا يوجد اتصال بالإنترنت أو حدثت مشكلة.', true); });
 }
 
 function boot(D){
@@ -302,7 +302,7 @@ function persist(){ save('cart', cart); }
 function setQty(key, q, errEl){
   var line=cart[key]; if(!line) return;
   var mx=lineMax(line);
-  if(mx!==null && q>mx){ if(errEl) errEl.textContent = mx<=0 ? 'الاختيار ده خلص' : 'متاح '+mx+' بس من الاختيار ده'; return; }
+  if(mx!==null && q>mx){ if(errEl) errEl.textContent = mx<=0 ? 'نفد هذا الخيار' : 'متاح '+mx+' فقط من هذا الخيار'; return; }
   if(q<=0) delete cart[key]; else line.qty=q;
   persist(); refreshCard(line.id); renderFab(); if(!$('sheet-bg').hidden) renderCart();
 }
@@ -310,11 +310,11 @@ function addToCart(id, card){
   var p=byId[id]; var err=card.querySelector('.err'); err.textContent='';
   var missing=[];
   card.querySelectorAll('.og').forEach(function(g){ var on=g.querySelector('.chip.on'); g.classList.toggle('miss',!on); if(!on) missing.push(g.dataset.l); });
-  if(missing.length){ err.textContent='اختار '+missing.join(' و ')+' الأول'; return; }
+  if(missing.length){ err.textContent='اختر '+missing.join(' و')+' أولًا'; return; }
   var labels=[]; card.querySelectorAll('.chip.on').forEach(function(c){ labels.push(c.dataset.g+': '+c.dataset.v); });
   var opts=labels.join('، '), key=cartKey(id,opts), vk=selKey(card);
   var mx=maxFor(p, vk), cur=cart[key]?cart[key].qty:0;
-  if(mx!==null && cur+1>mx){ err.textContent = mx<=0 ? 'الاختيار ده خلص — جرّب اختيار تاني' : 'متاح '+mx+' بس من الاختيار ده'; return; }
+  if(mx!==null && cur+1>mx){ err.textContent = mx<=0 ? 'نفد هذا الخيار، اختر خيارًا آخر' : 'متاح '+mx+' فقط من هذا الخيار'; return; }
   if(!cart[key]) cart[key]={id:id, opts:opts, vk:vk, qty:0};
   cart[key].qty+=1; card.dataset.last=key;
   persist(); refreshCard(id); renderFab();
@@ -351,7 +351,7 @@ function buildGov(){
                               : 'العنوان بالتفصيل (المدينة، الحي، الشارع) *';
   if(!S) return;
   sel.setAttribute('aria-label',U().one); var o=el('option',null,U().pick+' *'); o.value=''; sel.appendChild(o);
-  (S.zones||[]).forEach(function(z){ var x=el('option',null,z.n+' — '+(z.f>0?money(z.f):'شحن مجاني')); x.value=z.n; sel.appendChild(x); });
+  (S.zones||[]).forEach(function(z){ var x=el('option',null,z.n+' · '+(z.f>0?money(z.f):'شحن مجاني')); x.value=z.n; sel.appendChild(x); });
   var ot=el('option',null,U().other+(S.other!==null&&S.other!==undefined?' — '+money(S.other):' (يُحدَّد سعر الشحن معك)')); ot.value=OTHER; sel.appendChild(ot);
   if(cust.gov){ sel.value=cust.gov; if(sel.value!==cust.gov) sel.value=''; }
 }
@@ -366,7 +366,7 @@ function stockLine(p, node){
   var left=totalLeft(p); node.className='stock'; node.textContent='';
   if(left===null) return;
   if(left<=0){ node.className='stock out'; node.textContent='نفدت الكمية'; }
-  else if(left<=p.alert){ node.className='stock low'; node.textContent='آخر '+left+' قطع'; }
+  else if(left<=p.alert){ node.className='stock low'; node.textContent='متبقٍ '+left+' فقط'; }
 }
 function buildCard(p){
   var c=el('article','card'); c.dataset.id=p.id;
@@ -412,7 +412,7 @@ function buildCard(p){
   var add=el('button','add','أضف للسلة'); add.type='button'; add.addEventListener('click',function(){ addToCart(p.id,c); });
   var q=el('div','qty'); q.hidden=true;
   var minus=el('button',null,'−'), qn=el('span',null,'0'), plus=el('button',null,'+');
-  minus.setAttribute('aria-label','قلّل'); plus.setAttribute('aria-label','زوّد');
+  minus.setAttribute('aria-label','تقليل'); plus.setAttribute('aria-label','زيادة');
   function lastKey(){ var k=c.dataset.last; if(k && cart[k]) return k; for(var x in cart) if(cart[x].id===p.id) return x; return null; }
   minus.addEventListener('click',function(){ var k=lastKey(); if(k) setQty(k, cart[k].qty-1, c.querySelector('.err')); });
   plus.addEventListener('click',function(){ var k=lastKey(); if(k) setQty(k, cart[k].qty+1, c.querySelector('.err')); });
@@ -436,7 +436,7 @@ function paint(p){ // سعر + مخزون + شارات + حالة الأزرار
   r.add.disabled=out; r.add.textContent=out?'نفدت الكمية':'أضف للسلة';
   r.card.querySelectorAll('.chip').forEach(function(b){
     var o=variantOut(p,b.dataset.g,b.dataset.v); b.disabled=o; if(o) b.classList.remove('on');
-    b.textContent=''; b.appendChild(el('span','cv',b.dataset.v)); if(o) b.appendChild(el('small','so','خلص'));
+    b.textContent=''; b.appendChild(el('span','cv',b.dataset.v)); if(o) b.appendChild(el('small','so','نفد'));
   });
   refreshCard(p.id);
 }
@@ -509,13 +509,13 @@ function renderCart(){
     pl.addEventListener('click',function(){ setQty(k,line.qty+1,$('c-err')); });
     q.appendChild(pl); q.appendChild(n); q.appendChild(m); r.appendChild(q); box.appendChild(r);
   })(k); }
-  if(!box.childNodes.length) box.appendChild(el('p','empty','السلة فاضية'));
+  if(!box.childNodes.length) box.appendChild(el('p','empty','السلة فارغة'));
   var sub=subtotal(), dsc=discount(sub), sh=shipInfo();
   $('t-sub').textContent=money(sub); $('t-disc-row').hidden=dsc<=0; $('t-disc').textContent='− '+money(dsc);
   var shipRow=$('t-ship-row');
   if(!sh){ shipRow.hidden=true; $('t-total').textContent=money(sub-dsc)+' + الشحن'; }
   else if(sh.pick){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن'; $('t-ship').textContent=U().pick; $('t-total').textContent=money(sub-dsc); }
-  else if(!sh.known){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن ('+sh.label+')'; $('t-ship').textContent='بيتأكد مع البائع'; $('t-total').textContent=money(sub-dsc)+' + الشحن'; }
+  else if(!sh.known){ shipRow.hidden=false; $('t-ship-l').textContent='الشحن ('+sh.label+')'; $('t-ship').textContent='يؤكده البائع'; $('t-total').textContent=money(sub-dsc)+' + الشحن'; }
   else { shipRow.hidden=false; $('t-ship-l').textContent='الشحن ('+sh.label+')'; $('t-ship').textContent=sh.fee>0?money(sh.fee):'مجاني'; $('t-total').textContent=money(sub-dsc+sh.fee); }
 }
 function openCart(){ renderCart(); $('sheet-bg').hidden=false; document.body.style.overflow='hidden'; try{ history.pushState({cart:1},''); }catch(e){} }
@@ -529,7 +529,7 @@ $('code-apply').addEventListener('click', function(){
   if(!code){ applied=null; msg.textContent=''; renderCart(); renderFab(); return; }
   var h=hash(code), hit=null; (D.codes||[]).forEach(function(c){ if(c.h===h) hit=c; });
   if(hit){ applied={t:hit.t, v:hit.v, code:code.toUpperCase()}; msg.className='code-msg ok'; msg.textContent='تم تطبيق الكود ✓'; }
-  else { applied=null; msg.className='code-msg bad'; msg.textContent='الكود ده مش صحيح'; }
+  else { applied=null; msg.className='code-msg bad'; msg.textContent='الكود غير صحيح'; }
   renderCart(); renderFab();
 });
 
@@ -542,14 +542,14 @@ $('c-gov').addEventListener('change',function(){ cust.gov=$('c-gov').value; $('c
 $('cust').addEventListener('submit', function(e){
   e.preventDefault();
   var err=$('c-err'); err.textContent='';
-  if(!count()){ err.textContent='السلة فاضية'; return; }
+  if(!count()){ err.textContent='السلة فارغة'; return; }
   var name=$('c-name').value.trim(), phone=$('c-phone').value.trim(), addr=$('c-addr').value.trim(), notes=$('c-notes').value.trim();
   var bad=[]; if(name.length<2) bad.push('c-name'); if(phone.replace(/\D/g,'').length<8) bad.push('c-phone');
   if(D.ship && !$('c-gov').value) bad.push('c-gov');
   if(addr.length<5) bad.push('c-addr');
   bad.forEach(function(id){ $(id).classList.add('bad'); });
-  if(bad.length){ err.textContent='كمّل البيانات المطلوبة'; $(bad[0]).focus(); return; }
-  if(D.preview){ err.textContent='دي معاينة: الطلب بيتبعت من اللينك اللي بتشاركه مع العملاء، مش من هنا.'; return; }
+  if(bad.length){ err.textContent='أكمل البيانات المطلوبة'; $(bad[0]).focus(); return; }
+  if(D.preview){ err.textContent='هذه معاينة: يُرسل الطلب من الرابط الذي تشاركه مع العملاء، وليس من هنا.'; return; }
   var sub=subtotal(), dsc=discount(sub), sh=shipInfo();
   if(D.submit){ sendOnline(name, phone, addr, notes, sub, dsc, sh); return; }
   var L=['🛒 طلب جديد من كتالوج '+D.biz, '━━━━━━━━━━'];
@@ -573,14 +573,14 @@ $('cust').addEventListener('submit', function(e){
 });
 
 // ── إرسال الطلب للمحل مباشرة (المتجر أونلاين) ──────────────────────────────
-var SEND_LABEL='ابعت الطلب';
+var SEND_LABEL='إرسال الطلب';
 if(D.submit){
   var sb=document.querySelector('#cust .btn-send'); sb.textContent=SEND_LABEL; sb.classList.add('store');
-  $('ship-hint').textContent='مصاريف الشحن بيأكدها المحل معاك.';
+  $('ship-hint').textContent='يؤكد المتجر تكلفة الشحن معك.';
 }
-var ERRS={closed:'المتجر مش بيستقبل طلبات دلوقتي. كلّم المحل مباشرة.', no_orders:'المتجر مش بيستقبل طلبات دلوقتي. كلّم المحل مباشرة.',
-  busy:'المحل عنده طلبات كتير دلوقتي، جرّب بعد شوية.', too_many:'بعت طلبات كتير في وقت قصير، استنى شوية وجرّب تاني.',
-  invalid:'في بيانات ناقصة، راجعها وجرّب تاني.'};
+var ERRS={closed:'المتجر لا يستقبل طلبات حاليًا. تواصل مع المتجر مباشرة.', no_orders:'المتجر لا يستقبل طلبات حاليًا. تواصل مع المتجر مباشرة.',
+  busy:'لدى المتجر طلبات كثيرة حاليًا، حاول بعد قليل.', too_many:'أرسلت طلبات كثيرة في وقت قصير، انتظر قليلًا ثم حاول مرة أخرى.',
+  invalid:'هناك بيانات ناقصة، راجعها ثم حاول مرة أخرى.'};
 function sendOnline(name, phone, addr, notes, sub, dsc, sh){
   var err=$('c-err'), btn=document.querySelector('#cust .btn-send');
   var items=[];
@@ -590,7 +590,7 @@ function sendOnline(name, phone, addr, notes, sub, dsc, sh){
   var payload={v:1, items:items, code:(dsc>0 && applied)?applied.code:'',
     totals:{sub:sub, disc:dsc, ship:fee, shipKnown:known, total:sub-dsc+fee},
     customer:{name:name, phone:phone, gov:sh?sh.label:'', addr:addr, notes:notes}};
-  btn.disabled=true; btn.textContent='بيتبعت…';
+  btn.disabled=true; btn.textContent='جارٍ الإرسال…';
   var S=D.submit;
   fetch(S.api+'/rest/v1/rpc/catalog_order_submit',{method:'POST',
       headers:{'apikey':S.key,'Authorization':'Bearer '+S.key,'Content-Type':'application/json'},
@@ -598,26 +598,26 @@ function sendOnline(name, phone, addr, notes, sub, dsc, sh){
     .then(function(r){ return r.json(); })
     .then(function(res){
       btn.disabled=false; btn.textContent=SEND_LABEL;
-      if(!res || !res.ok){ err.textContent=ERRS[res && res.error] || 'حصلت مشكلة، جرّب تاني.'; return; }
+      if(!res || !res.ok){ err.textContent=ERRS[res && res.error] || 'حدثت مشكلة، حاول مرة أخرى.'; return; }
       for(var k in cart) delete cart[k];
       applied=null; $('code').value=''; $('code-msg').textContent=''; persist();
       D.products.forEach(function(p){ refreshCard(p.id); }); renderFab();
       closeCart(false); showDone(res.ref, name);
     })
-    .catch(function(){ btn.disabled=false; btn.textContent=SEND_LABEL; err.textContent='مفيش نت؟ اتأكد وجرّب تاني.'; });
+    .catch(function(){ btn.disabled=false; btn.textContent=SEND_LABEL; err.textContent='لا يوجد اتصال بالإنترنت؟ تأكد ثم حاول مرة أخرى.'; });
 }
 function showDone(ref, name){
   var bg=el('div','done-bg'), box=el('div','done');
   box.setAttribute('role','dialog');
   box.appendChild(el('div','ok-ic','✓'));
-  box.appendChild(el('h2',null,'طلبك وصل لـ'+(D.biz?' '+D.biz:'لمحل')));
+  box.appendChild(el('h2',null,'وصل طلبك إلى '+(D.biz?D.biz:'المتجر')));
   box.appendChild(el('p',null,'رقم طلبك'));
   box.appendChild(el('div','ref',ref));
-  box.appendChild(el('p',null,'المحل هيراجع طلبك ويتواصل معاك للتأكيد والشحن.'));
+  box.appendChild(el('p',null,'سيراجع المتجر طلبك ويتواصل معك للتأكيد والشحن.'));
   if(PHONE){
-    var wa=el('button','wa','كلّم المحل على واتساب');
+    var wa=el('button','wa','تواصل مع المتجر عبر واتساب');
     wa.addEventListener('click',function(){
-      window.open('https://wa.me/'+PHONE+'?text='+encodeURIComponent('أهلاً، أنا '+name+'. بعت طلب من المتجر رقمه '+ref),'_blank');
+      window.open('https://wa.me/'+PHONE+'?text='+encodeURIComponent('مرحبًا، أنا '+name+'. أرسلت طلبًا من المتجر برقم '+ref),'_blank');
     });
     box.appendChild(wa);
   }
@@ -637,8 +637,8 @@ if(D.links || (D.submit && PHONE)){
 }
 // سطر Ordaxo الثابت تحت أي كتالوج/متجر
 (function(){
-  var m=el('p','made'); m.appendChild(document.createTextNode('اتعمل بـ '));
-  m.appendChild(el('b',null,'Ordaxo')); m.appendChild(document.createTextNode(' · لإدارة أوردراتك بسهولة'));
+  var m=el('p','made'); m.appendChild(document.createTextNode('صُنع بواسطة '));
+  m.appendChild(el('b',null,'Ordaxo')); m.appendChild(document.createTextNode(' · لإدارة طلباتك بسهولة'));
   // المتجر أونلاين بيجمع اسم وموبايل وعنوان: لازم لينك الخصوصية
   if(D.submit){ m.appendChild(document.createTextNode(' · '));
     var pl=el('a',null,'الخصوصية'); pl.href='https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html';
@@ -667,8 +667,8 @@ function applyLive(j){
   setUpdated(j.updatedAt||new Date().toISOString(), true);
   var newer = j.products.some(function(u){ return !byId[u.id] && !u.hidden; });
   var note=$('live-note');
-  if(newer){ note.textContent='فيه منتجات جديدة — اطلب الكتالوج الجديد من البائع'; note.hidden=false; }
-  else if(changed){ note.textContent='الأسعار والكميات محدّثة دلوقتي ✓'; note.hidden=false; }
+  if(newer){ note.textContent='توجد منتجات جديدة، اطلب الكتالوج الجديد من البائع'; note.hidden=false; }
+  else if(changed){ note.textContent='الأسعار والكميات محدّثة الآن'; note.hidden=false; }
 }
 if(D.live && window.fetch){
   fetch(D.live+(D.live.indexOf('?')<0?'?':'&')+'t='+Date.now(),{cache:'no-store'})

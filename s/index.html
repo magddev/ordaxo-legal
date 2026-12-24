@@ -131,6 +131,7 @@ body.site{background:var(--bg);color:var(--ink);font-family:var(--s-font);paddin
 .site .top{display:none}
 .site #site{display:block}
 .site button,.site input,.site textarea,.site select{font-family:inherit}
+.site .s-name,.site .s-h1,.site .s-sec-h h2{font-family:var(--s-hfont,var(--s-font))}
 .s-head{position:sticky;top:0;z-index:20;background:var(--bg)}
 .s-row{max-width:720px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 12px}
 .s-start{display:flex;justify-content:flex-start}
@@ -639,17 +640,26 @@ function siteSetup(){
     '--s-barbg':c.barBg, '--s-barink':c.barInk, '--s-r':r+'px', '--s-rb':Math.min(r,24)+'px'};
   if(dark){ V['--ok']='#4ADE80'; V['--bad']='#F87171'; V['--warn']='#FBBF24'; }
   var font=(typeof SITE.font==='string' && /^[A-Za-z0-9 ]{2,40}$/.test(SITE.font)) ? SITE.font : '';
-  V['--s-font']=(font ? '"'+font+'",' : '')+'system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif';
+  // خطوط العناوين المزخرفة (كوفي/نسخ) صعبة في الكلام الصغير: العناوين بخط
+  // القالب، والوصف والأسعار والأزرار بخط واضح بيناسبه.
+  var PAIR={'Reem Kufi':'Tajawal','El Messiri':'Tajawal','Amiri':'IBM Plex Sans Arabic'};
+  var bodyFont=PAIR[font]||font;
+  var SYS='system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif';
+  V['--s-font']=(bodyFont ? '"'+bodyFont+'",' : '')+SYS;
+  V['--s-hfont']=(font ? '"'+font+'",' : '')+SYS;
   var st=document.documentElement.style; for(var v in V) st.setProperty(v, V[v]);
-  if(font && !document.getElementById('s-font')){
-    var l=document.createElement('link'); l.id='s-font'; l.rel='stylesheet';
-    // الخطوط مستضافة عندنا (مش من جوجل): على الموقع نفسه نجيبها من نفس الدومين،
-    // وفي المعاينة جوه التطبيق (ملف محلي) من النسخة المنشورة.
-    var fb=(/^https?:$/.test(location.protocol) && /\/s\/?$/.test(location.pathname))
-      ? location.pathname.replace(/s\/?$/,'fonts/') : FONT_BASE;
-    l.href=fb+font.toLowerCase().replace(/ /g,'-')+'.css';
+  // الخطوط مستضافة عندنا (مش من جوجل): على الموقع نفسه نجيبها من نفس الدومين،
+  // وفي المعاينة جوه التطبيق (ملف محلي) من النسخة المنشورة.
+  var fb=(/^https?:$/.test(location.protocol) && /\/s\/?$/.test(location.pathname))
+    ? location.pathname.replace(/s\/?$/,'fonts/') : FONT_BASE;
+  [font, bodyFont].forEach(function(f, i){
+    if(!f || (i===1 && f===font)) return;
+    var id='s-font-'+f.toLowerCase().replace(/ /g,'-');
+    if(document.getElementById(id)) return;
+    var l=document.createElement('link'); l.id=id; l.rel='stylesheet';
+    l.href=fb+f.toLowerCase().replace(/ /g,'-')+'.css';
     document.head.appendChild(l);
-  }
+  });
   var m=document.querySelector('meta[name=theme-color]'); if(m) m.setAttribute('content', c.bg);
   var b=document.body; b.classList.add('site','site-'+SL); b.classList.toggle('site-dark', dark);
   $('site').hidden=false;

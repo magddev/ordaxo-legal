@@ -6,9 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>تأكيد الطلب</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="../fonts/cairo.css" rel="stylesheet">
 <style>
   :root {
     --brand: #4F46E5;
@@ -302,6 +300,8 @@
   };
 
   const $ = (id) => document.getElementById(id);
+  // replaceChildren بيكتب null كنص: نشيل الأجزاء الفاضية الأول
+  const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false && k !== ''));
   const app = $('app');
   const token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
 
@@ -391,7 +391,7 @@
     tg.textContent = s.tagline || '';
     const logo = $('logo');
     logo.replaceChildren();
-    if (s.logo && /^https:\/\//.test(s.logo)) logo.append(h('img', { alt: '', src: s.logo }));
+    if (s.logo && /^https:\/\/sipuriesvzlhuyojnnrl\.supabase\.co\/storage\/v1\/object\/public\/store-images\//.test(s.logo)) logo.append(h('img', { alt: '', src: s.logo }));
     else if (data) logo.textContent = (s.name || 'O').trim().charAt(0);
     const btn = $('langBtn');
     btn.textContent = t('langBtn');
@@ -425,7 +425,7 @@
     $('bar').hidden = true;
     const badge = h('div', { class: `badge ${kind}` });
     badge.innerHTML = ICONS[kind];
-    app.replaceChildren(
+    fill(app, 
       h('section', { class: 'card lift state' },
         badge, h('h1', { text: t(titleKey, vars) }), h('p', { class: 'muted', text: t(bodyKey, vars) }),
         links(data && data.store)),
@@ -434,7 +434,7 @@
 
   function loadingView() {
     $('bar').hidden = true;
-    app.replaceChildren(h('section', { class: 'card lift', 'aria-busy': 'true', 'aria-label': t('loading') },
+    fill(app, h('section', { class: 'card lift', 'aria-busy': 'true', 'aria-label': t('loading') },
       h('div', { class: 'skel', style: 'width:40%' }), h('div', { class: 'skel' }), h('div', { class: 'skel', style: 'width:70%' })));
   }
 
@@ -505,7 +505,7 @@
          o.shipping ? h('p', { class: 'muted' }, t('courier') + ' ', bidi(o.shipping)) : null];
 
     const review = t('review');
-    app.replaceChildren(
+    fill(app, 
       h('section', { class: 'card lift' },
         h('p', { class: 'hello', text: c.name ? t('hello', { name: String(c.name).split(' ')[0] }) : t('helloAnon') }),
         h('p', { class: 'muted', text: t(e.enabled ? 'hintEdit' : 'hintContact', { review }) }),
@@ -527,12 +527,12 @@
     // ── الأزرار تحت ──
     const bar = $('barIn');
     if (!editing) {
-      bar.replaceChildren(
+      fill(bar, 
         e.enabled ? h('button', { class: 'btn ghost', id: 'bEdit', text: t('btnEdit'),
           onclick: () => { editing = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }) : null,
         h('button', { class: 'btn primary', id: 'bOk', text: t('btnConfirm'), onclick: () => send('confirm') }));
     } else {
-      bar.replaceChildren(
+      fill(bar, 
         h('button', { class: 'btn ghost', id: 'bCancel', text: t('btnBack'),
           onclick: () => { editing = false; qty = {}; vari = {}; draft = {}; render(); } }),
         h('button', { class: 'btn primary', id: 'bSend', text: t('btnSend'), onclick: () => send('edit') }));

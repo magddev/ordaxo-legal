@@ -415,7 +415,7 @@ ar:{
   doneTitle:'وصل طلبك إلى {x}', orderNo:'رقم طلبك', doneBody:'سيراجع المتجر طلبك ويتواصل معك للتأكيد والشحن.',
   contactWa:'تواصل مع المتجر على واتساب', waHello:'مرحبًا، أنا {name}. أرسلت طلبًا من المتجر رقمه {ref}', back:'العودة إلى المتجر',
   whatsapp:'واتساب', instagram:'إنستجرام', facebook:'فيسبوك', tiktok:'تيك توك', website:'الموقع',
-  madeBy:'صُنع بواسطة ', madeTail:' · لإدارة طلباتك بسهولة', privacy:'الخصوصية',
+  trackOrder:'تابع طلبك', madeBy:'صُنع بواسطة ', madeTail:' · لإدارة طلباتك بسهولة', privacy:'الخصوصية',
   liveNew:'توجد منتجات جديدة، اطلب الكتالوج الجديد من البائع', liveChanged:'الأسعار والكميات محدّثة الآن',
   // رسالة الطلب على واتساب (التطبيق بيقراها: catalog_order_parser.dart)
   mHead:'🛒 طلب جديد من كتالوج {biz}', mSub:'المجموع: ', mCode:'كود الخصم: ', mShip:'🚚 الشحن ({z}): ',
@@ -458,7 +458,7 @@ en:{
   doneTitle:'Your order reached {x}', orderNo:'Your order number', doneBody:'The store will review your order and contact you to confirm and ship it.',
   contactWa:'Contact the store on WhatsApp', waHello:'Hello, I am {name}. I sent an order from the store, number {ref}', back:'Back to the store',
   whatsapp:'WhatsApp', instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', website:'Website',
-  madeBy:'Made with ', madeTail:' · manage your orders with ease', privacy:'Privacy',
+  trackOrder:'Track your order', madeBy:'Made with ', madeTail:' · manage your orders with ease', privacy:'Privacy',
   liveNew:'There are new products, ask the seller for the new catalog', liveChanged:'Prices and quantities are up to date',
   mHead:'🛒 New order from the {biz} catalog', mSub:'Subtotal: ', mCode:'Discount code: ', mShip:'🚚 Shipping ({z}): ',
   mFree:'Free', mTbd:'To be confirmed', mTotal:'Total: ', mPlusShip:' + shipping',
@@ -1287,8 +1287,10 @@ var footEls=[];
 var LINK_KEYS={instagram:1, facebook:1, tiktok:1, website:1};
 function renderFoot(){
   footEls.forEach(function(x){ x.remove(); }); footEls=[];
-  if(D.links || (D.submit && PHONE)){
+  var trk = D.track && D.submit && /^[a-z0-9-]{3,30}$/.test(D.submit.handle||'');
+  if(D.links || (D.submit && PHONE) || trk){
     var ft=el('footer','foot');
+    if(trk){ var tk=el('a',null,t('trackOrder')); tk.href='https://ordaxoapp.com/'+D.submit.handle+'/track'; ft.appendChild(tk); }
     if(D.submit && PHONE){ var w=el('a',null,t('whatsapp')); w.href='https://wa.me/'+PHONE; w.target='_blank'; w.rel='noopener'; ft.appendChild(w); }
     for(var lk in (D.links||{})){ var u=String(D.links[lk]||''); if(!/^https:\/\//.test(u)) continue;
       var a=el('a',null,LINK_KEYS[lk]?t(lk):lk); a.href=u; a.target='_blank'; a.rel='noopener'; ft.appendChild(a); }

@@ -149,6 +149,39 @@
 
   .skel { height: 14px; border-radius: 7px; background: linear-gradient(90deg,#F2F4F7,#E4E7EC,#F2F4F7); background-size: 200% 100%; animation: sh 1.2s infinite; margin: 10px 0; }
   @keyframes sh { to { background-position: -200% 0; } }
+  /* ── متابعة الطلب ── */
+  .steps { list-style: none; margin: 4px 0 0; padding: 0; }
+  .step { display: flex; gap: 12px; position: relative; padding-bottom: 20px; }
+  .step:last-child { padding-bottom: 0; }
+  .step::before { content: ''; position: absolute; inset-inline-start: 12px; top: 28px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--line); }
+  .step:last-child::before { display: none; }
+  .step .dot { flex: 0 0 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #F2F4F7; color: var(--ink-3); }
+  .step.done .dot { background: var(--brand); color: var(--brand-ink); }
+  .step.done::before { background: var(--brand); }
+  .step.cur .dot { box-shadow: 0 0 0 4px var(--brand-soft); }
+  .step.stop .dot { background: #FEF3F2; color: #B42318; }
+  .step .lbl { font-weight: 600; font-size: 14.5px; line-height: 26px; }
+  .step.todo .lbl { color: var(--ink-3); font-weight: 500; }
+  .step .when { font-size: 12px; color: var(--ink-3); margin-top: -2px; }
+  .kv { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; font-size: 14px; }
+  .kv span:first-child { color: var(--ink-2); }
+  .kv b { font-weight: 700; }
+  .kv .val { display: inline-flex; align-items: center; gap: 8px; }
+  .mini {
+    border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 4px 10px;
+    font: inherit; font-size: 12.5px; font-weight: 600; color: var(--brand); cursor: pointer;
+  }
+  .upd { font-size: 12px; color: var(--ink-3); margin: 10px 0 0; }
+  .line { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 4px 0; }
+  .line .q { color: var(--ink-3); }
+  input.f {
+    width: 100%; height: 48px; border: 1px solid var(--line); border-radius: 12px; padding: 0 12px;
+    font: inherit; font-size: 15px; background: #fff; color: var(--ink);
+  }
+  input.f:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
+  .err { color: #B42318; font-size: 13px; margin: 10px 0 0; }
+  .btn.block { width: 100%; flex: none; margin-top: 16px; }
+  .link-btn { background: none; border: 0; color: var(--brand); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: block; margin: 14px auto 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -189,8 +222,8 @@
       hello: 'أهلاً {name}',
       helloAnon: 'أهلاً بك',
       review: { f: 'راجعي طلبك وأكّديه', m: 'راجع طلبك وأكّده', n: 'راجع الطلب وأكّده' },
-      hintEdit: '{review}. إذا كان هناك ما يحتاج إلى تعديل اضغط «أريد التعديل».',
-      hintContact: '{review}. إذا كان هناك ما يحتاج إلى تعديل تواصل مع المتجر.',
+      hintEdit: { f: '{review}. إذا كان هناك ما يحتاج إلى تعديل اضغطي «أريد التعديل».', m: '{review}. إذا كان هناك ما يحتاج إلى تعديل اضغط «أريد التعديل».', n: '{review}. إذا كان هناك ما يحتاج إلى تعديل اضغط «أريد التعديل».' },
+      hintContact: { f: '{review}. إذا كان هناك ما يحتاج إلى تعديل تواصلي مع المتجر.', m: '{review}. إذا كان هناك ما يحتاج إلى تعديل تواصل مع المتجر.', n: '{review}. إذا كان هناك ما يحتاج إلى تعديل تواصل مع المتجر.' },
       orderNo: 'طلب {n}',
       products: 'المنتجات',
       qty: 'الكمية: {q}',
@@ -221,8 +254,8 @@
       footMade: 'صُنع بواسطة',
       footTag: 'لإدارة طلباتك بسهولة',
       privacy: 'الخصوصية',
-      noChange: 'لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.',
-      cancelAll: 'لإلغاء الطلب بالكامل تواصل مع المتجر.',
+      noChange: { f: 'لا يوجد تغيير. عدّلي الكمية أو المقاس أو العنوان، أو اكتبي ملاحظة.', m: 'لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.', n: 'لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.' },
+      cancelAll: { f: 'لإلغاء الطلب بالكامل تواصلي مع المتجر.', m: 'لإلغاء الطلب بالكامل تواصل مع المتجر.', n: 'لإلغاء الطلب بالكامل تواصل مع المتجر.' },
       netRetry: 'حدثت مشكلة في الاتصال. حاول مرة أخرى.',
       theStore: 'المتجر',
       theStoreCap: 'المتجر',
@@ -231,13 +264,58 @@
       editTitle: 'وصل التعديل إلى المتجر',
       editBody: 'سيراجع {store} التعديل ويرد عليك قريبًا.',
       expTitle: 'انتهت صلاحية هذا الرابط',
-      expBody: 'تواصل مع {store} ليرسل لك رابطًا جديدًا.',
+      expBody: { f: 'تواصلي مع {store} ليرسل لكِ رابطًا جديدًا.', m: 'تواصل مع {store} ليرسل لك رابطًا جديدًا.', n: 'تواصل مع {store} ليرسل لك رابطًا جديدًا.' },
       canTitle: 'تم إلغاء هذا الطلب',
-      canBody: 'إذا كان ذلك عن طريق الخطأ، تواصل مع {store}.',
+      canBody: { f: 'إذا كان ذلك عن طريق الخطأ، تواصلي مع {store}.', m: 'إذا كان ذلك عن طريق الخطأ، تواصل مع {store}.', n: 'إذا كان ذلك عن طريق الخطأ، تواصل مع {store}.' },
       badTitle: 'الرابط غير صالح',
       badBody: 'تأكد من فتح الرابط كاملًا كما وصلك.',
       netTitle: 'تعذّر الوصول إلى الطلب',
       netBody: 'تأكد من اتصالك بالإنترنت ثم افتح الرابط مرة أخرى.',
+      trkPage: 'متابعة الطلب',
+      stNew: 'استلمنا طلبك',
+      stConfirmed: 'تم تأكيد الطلب',
+      stPreparing: 'قيد التجهيز',
+      stShipping: 'تم الشحن',
+      stDelivered: 'تم التسليم',
+      stCancelled: 'تم إلغاء الطلب',
+      stReturned: 'عاد الطلب إلى المتجر',
+      hNew: 'استلم المتجر طلبك',
+      bNew: 'سيراجع {store} الطلب ويؤكده قريبًا.',
+      hConfirmed: 'تم تأكيد طلبك',
+      bConfirmed: 'سيبدأ {store} في تجهيزه قريبًا.',
+      hPreparing: 'طلبك قيد التجهيز',
+      bPreparing: 'سيُشحن إليك فور تجهيزه.',
+      hShipping: 'طلبك في الطريق إليك',
+      bShipping: 'سلّم {store} طلبك لشركة الشحن.',
+      hOut: 'طلبك مع المندوب',
+      bOut: { f: 'سيصلك قريبًا. جهّزي المبلغ المطلوب إن وُجد.', m: 'سيصلك قريبًا. جهّز المبلغ المطلوب إن وُجد.', n: 'سيصل قريبًا. يُرجى تجهيز المبلغ المطلوب إن وُجد.' },
+      hFailed: 'حاول المندوب توصيل طلبك',
+      bFailed: { f: 'سيحاول مرة أخرى. إذا احتجتِ شيئًا تواصلي مع {store}.', m: 'سيحاول مرة أخرى. إذا احتجت شيئًا تواصل مع {store}.', n: 'سيحاول مرة أخرى. للمساعدة تواصل مع {store}.' },
+      hReturning: 'الطلب في طريقه إلى المتجر',
+      bReturning: { f: 'إذا كنتِ ما زلتِ تريدينه تواصلي مع {store}.', m: 'إذا كنت ما زلت تريده تواصل مع {store}.', n: 'إذا كنت ما زلت تريده تواصل مع {store}.' },
+      hDelivered: 'تم تسليم طلبك',
+      bDelivered: 'شكرًا لثقتك في {store}. نتمنى أن ينال إعجابك.',
+      hReturned: 'عاد الطلب إلى المتجر',
+      bReturned: { f: 'إذا كنتِ ما زلتِ تريدينه تواصلي مع {store}.', m: 'إذا كنت ما زلت تريده تواصل مع {store}.', n: 'إذا كنت ما زلت تريده تواصل مع {store}.' },
+      shipCard: 'الشحن',
+      carrier: 'شركة الشحن',
+      trackNo: 'رقم الشحنة',
+      copy: 'نسخ',
+      copied: 'تم النسخ',
+      updated: 'آخر تحديث: {t}',
+      yourOrder: 'طلبك',
+      lkTitle: 'تابع طلبك',
+      lkBody: 'اكتب رقم الطلب أو رقم الشحنة، وآخر 4 أرقام من رقم موبايلك.',
+      lkRef: 'رقم الطلب أو الشحنة',
+      lkRefPh: 'مثلًا 1023',
+      lkTail: 'آخر 4 أرقام من الموبايل',
+      lkBtn: 'عرض حالة الطلب',
+      lkMissing: 'اكتب رقم الطلب وآخر 4 أرقام من موبايلك.',
+      lkNotFound: 'لم نجد طلبًا بهذه البيانات. تأكد من الرقم وآخر 4 أرقام من موبايلك.',
+      lkLimit: 'محاولات كثيرة. حاول مرة أخرى بعد ساعة.',
+      lkAgain: 'البحث عن طلب آخر',
+      lkOffTitle: 'المتابعة غير متاحة',
+      lkOffBody: 'تواصل مع المتجر لمعرفة حالة طلبك.',
     },
     en: {
       pageTitle: 'Confirm your order',
@@ -296,6 +374,51 @@
       badBody: 'Make sure you opened the full link exactly as you received it.',
       netTitle: 'We couldn’t load your order',
       netBody: 'Check your internet connection, then open the link again.',
+      trkPage: 'Order status',
+      stNew: 'Order received',
+      stConfirmed: 'Order confirmed',
+      stPreparing: 'Being prepared',
+      stShipping: 'Shipped',
+      stDelivered: 'Delivered',
+      stCancelled: 'Order cancelled',
+      stReturned: 'Returned to the shop',
+      hNew: 'The shop received your order',
+      bNew: '{Store} will review and confirm it soon.',
+      hConfirmed: 'Your order is confirmed',
+      bConfirmed: '{Store} will start preparing it soon.',
+      hPreparing: 'Your order is being prepared',
+      bPreparing: 'It will be shipped as soon as it’s ready.',
+      hShipping: 'Your order is on its way',
+      bShipping: '{Store} handed your order to the courier.',
+      hOut: 'Your order is out for delivery',
+      bOut: 'It will reach you soon. Please have the amount due ready, if any.',
+      hFailed: 'The courier tried to deliver your order',
+      bFailed: 'They will try again. If you need help, contact {store}.',
+      hReturning: 'Your order is heading back to the shop',
+      bReturning: 'If you still want it, please contact {store}.',
+      hDelivered: 'Your order was delivered',
+      bDelivered: 'Thank you for shopping with {store}. We hope you love it.',
+      hReturned: 'Your order went back to the shop',
+      bReturned: 'If you still want it, please contact {store}.',
+      shipCard: 'Shipping',
+      carrier: 'Courier',
+      trackNo: 'Tracking number',
+      copy: 'Copy',
+      copied: 'Copied',
+      updated: 'Last updated: {t}',
+      yourOrder: 'Your order',
+      lkTitle: 'Track your order',
+      lkBody: 'Enter your order or tracking number and the last 4 digits of your phone number.',
+      lkRef: 'Order or tracking number',
+      lkRefPh: 'e.g. 1023',
+      lkTail: 'Last 4 digits of your phone',
+      lkBtn: 'Show order status',
+      lkMissing: 'Enter the order number and the last 4 digits of your phone.',
+      lkNotFound: 'We couldn’t find an order with these details. Check the number and the last 4 digits of your phone.',
+      lkLimit: 'Too many attempts. Please try again in an hour.',
+      lkAgain: 'Look up another order',
+      lkOffTitle: 'Order tracking isn’t available',
+      lkOffBody: 'Please contact the shop to ask about your order.',
     },
   };
 
@@ -307,7 +430,11 @@
   const segs = location.pathname.split('/').filter(Boolean);
   let token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
   let handle = '';
-  if (!token && segs.length === 2 && /^[a-z0-9-]{3,30}$/i.test(segs[0]) && /^[A-Za-z0-9_-]{8,40}$/.test(segs[1])) {
+  // صفحة البحث: ordaxoapp.com/<اسم المتجر>/track
+  const lookupMode = !token && segs.length === 2 && segs[1].toLowerCase() === 'track' &&
+    /^[a-z0-9-]{3,30}$/i.test(segs[0]) && segs[0].toLowerCase() !== 'confirm';
+  if (lookupMode) handle = segs[0].toLowerCase();
+  if (!token && !lookupMode && segs.length === 2 && /^[a-z0-9-]{3,30}$/i.test(segs[0]) && /^[A-Za-z0-9_-]{8,40}$/.test(segs[1])) {
     handle = segs[0].toLowerCase() === 'confirm' ? '' : segs[0].toLowerCase();
     token = segs[1];
   }
@@ -321,6 +448,8 @@
   let lang = chosen || 'ar';
 
   let data = null;      // payload
+  let trk = null;       // متابعة الطلب (لو التاجر مشغّلها)
+  let lk = { ref: '', tail: '', err: '', busy: false };
   let view = { kind: 'loading' };
   let editing = false;
   let qty = {};         // id → الكمية الجديدة
@@ -392,7 +521,7 @@
   function header() {
     const s = (data && data.store) || {};
     $('store').textContent = s.name || (data ? t('pageTitle') : '\u00a0');
-    document.title = (s.name ? s.name + ' · ' : '') + t('pageTitle');
+    document.title = (s.name ? s.name + ' · ' : '') + t(view.kind === 'track' || view.kind === 'lookup' ? 'trkPage' : 'pageTitle');
     const tg = $('tagline');
     tg.hidden = !s.tagline;
     tg.textContent = s.tagline || '';
@@ -554,6 +683,158 @@
     render();
   }
 
+  // ── متابعة الطلب ──
+  const STEP_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+  const STOP_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const FLOW = ['new', 'confirmed', 'preparing', 'shipping', 'delivered'];
+  const STEP_KEY = { new: 'stNew', confirmed: 'stConfirmed', preparing: 'stPreparing', shipping: 'stShipping', delivered: 'stDelivered' };
+  const TIME_KEY = { new: 'new', confirmed: 'confirmed', shipping: 'shipped', delivered: 'delivered' };
+
+  const when = (iso) => {
+    const d = iso ? new Date(iso) : null;
+    if (!d || isNaN(d)) return '';
+    return d.toLocaleString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB',
+      { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  };
+
+  // العميل أكّد من اللينك والتطبيق لسه ما حدّثش: نعتبره «تم التأكيد»
+  function stageNow() {
+    const s = trk && FLOW.concat(['cancelled', 'returned']).includes(trk.stage) ? trk.stage : 'new';
+    return s === 'new' && view.confirmedHere ? 'confirmed' : s;
+  }
+
+  function headline(stage) {
+    const sub = trk && trk.sub;
+    if (stage === 'shipping' && sub === 'out_for_delivery') return ['hOut', 'bOut'];
+    if (stage === 'shipping' && sub === 'failed_attempt') return ['hFailed', 'bFailed'];
+    if (stage === 'shipping' && sub === 'returning') return ['hReturning', 'bReturning'];
+    const k = stage.charAt(0).toUpperCase() + stage.slice(1);
+    return stage === 'cancelled' ? ['canTitle', 'canBody'] : ['h' + k, 'b' + k];
+  }
+
+  function stepsEl(stage) {
+    const times = (trk && trk.times) || {};
+    const stop = stage === 'cancelled' || stage === 'returned';
+    let cur = FLOW.indexOf(stage);
+    if (stop) {
+      // آخر مرحلة وصلها قبل الإلغاء/الرجوع
+      cur = times.shipped ? 3 : times.confirmed ? 1 : 0;
+    }
+    const shown = stop ? FLOW.slice(0, cur + 1) : FLOW;
+    const els = shown.map((s, i) => {
+      const done = i <= cur;
+      const dot = h('span', { class: 'dot', 'aria-hidden': 'true' });
+      if (done) dot.innerHTML = STEP_ICON;
+      const at = done ? when(times[TIME_KEY[s]]) : '';
+      return h('li', { class: 'step ' + (done ? 'done' : 'todo') + (i === cur && !stop ? ' cur' : '') },
+        dot, h('div', null, h('div', { class: 'lbl', text: t(STEP_KEY[s]) }), at ? h('div', { class: 'when num', text: at }) : null));
+    });
+    if (stop) {
+      const dot = h('span', { class: 'dot', 'aria-hidden': 'true' });
+      dot.innerHTML = STOP_ICON;
+      const at = stage === 'returned' ? when(times.returned) : '';
+      els.push(h('li', { class: 'step stop' }, dot,
+        h('div', null, h('div', { class: 'lbl', text: t(stage === 'returned' ? 'stReturned' : 'stCancelled') }),
+          at ? h('div', { class: 'when num', text: at }) : null)));
+    }
+    return h('ol', { class: 'steps' }, els);
+  }
+
+  function shipEl() {
+    if (!trk || (!trk.carrier && !trk.tracking)) return null;
+    let copyBtn = null;
+    if (trk.tracking && navigator.clipboard) {
+      copyBtn = h('button', { type: 'button', class: 'mini', text: t('copy'),
+        onclick: (ev) => {
+          const b = ev.currentTarget;
+          navigator.clipboard.writeText(String(trk.tracking)).then(() => {
+            b.textContent = t('copied');
+            setTimeout(() => { b.textContent = t('copy'); }, 1800);
+          }).catch(() => {});
+        } });
+    }
+    return h('section', { class: 'card' }, h('h2', { text: t('shipCard') }),
+      trk.carrier ? h('div', { class: 'kv' }, h('span', { text: t('carrier') }), h('b', null, bidi(String(trk.carrier)))) : null,
+      trk.tracking ? h('div', { class: 'kv' }, h('span', { text: t('trackNo') }),
+        h('span', { class: 'val' }, h('b', { class: 'num', dir: 'ltr', text: String(trk.tracking) }), copyBtn)) : null);
+  }
+
+  function orderEl() {
+    const o = data && data.order;
+    if (!o || !Array.isArray(o.items) || !o.items.length) return null;
+    const tt = totals();
+    return h('section', { class: 'card' }, h('h2', { text: t('yourOrder') }),
+      o.items.map((i) => h('div', { class: 'line' },
+        h('span', null, bidi(i.name), h('span', { class: 'q num', text: ' × ' + i.qty })),
+        h('span', { class: 'num', text: fmt((Number(i.price) || 0) * i.qty) }))),
+      row('total', t('total'), fmt(tt.total)),
+      tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
+      row('due', tt.due ? t('due') : t('paidFull'), tt.due ? fmt(tt.due) : ''));
+  }
+
+  function trackView() {
+    $('bar').hidden = true;
+    const stage = stageNow();
+    const [hk, bk] = headline(stage);
+    const name = data && data.store && data.store.name;
+    const vars = { store: name || t('theStore'), Store: name || t('theStoreCap') };
+    const o = (data && data.order) || {};
+    const upd = when(trk && trk.updated);
+    fill(app,
+      h('section', { class: 'card lift' },
+        h('p', { class: 'hello', text: t(hk, vars) }),
+        h('p', { class: 'muted', text: t(bk, vars) }),
+        o.number ? h('span', { class: 'chip num', text: t('orderNo', { n: o.number }) }) : null),
+      h('section', { class: 'card' }, stepsEl(stage), upd ? h('p', { class: 'upd num', text: t('updated', { t: upd }) }) : null),
+      shipEl(),
+      lookupMode ? null : orderEl(),
+      links(data && data.store),
+      lookupMode ? h('button', { type: 'button', class: 'link-btn', text: t('lkAgain'),
+        onclick: () => { trk = null; lk = { ref: '', tail: '', err: '', busy: false }; view = { kind: 'lookup' }; paint(); } }) : null,
+      foot());
+  }
+
+  function lookupView() {
+    $('bar').hidden = true;
+    const ref = h('input', { class: 'f', id: 'lkRef', autocomplete: 'off', dir: 'ltr', maxlength: 40,
+      placeholder: t('lkRefPh'), oninput: (ev) => { lk.ref = ev.target.value; } });
+    ref.value = lk.ref;
+    const tail = h('input', { class: 'f num', id: 'lkTail', inputmode: 'numeric', autocomplete: 'off', dir: 'ltr',
+      maxlength: 4, pattern: '[0-9]*', oninput: (ev) => { lk.tail = ev.target.value.replace(/\D/g, '').slice(0, 4); ev.target.value = lk.tail; } });
+    tail.value = lk.tail;
+    const form = h('form', { onsubmit: (ev) => { ev.preventDefault(); find(); } },
+      h('label', { for: 'lkRef', text: t('lkRef') }), ref,
+      h('label', { for: 'lkTail', text: t('lkTail') }), tail,
+      lk.err ? h('p', { class: 'err', role: 'alert', text: t(lk.err) }) : null,
+      h('button', { type: 'submit', class: 'btn primary block', disabled: lk.busy, text: t('lkBtn') }));
+    fill(app,
+      h('section', { class: 'card lift' },
+        h('p', { class: 'hello', text: t('lkTitle') }),
+        h('p', { class: 'muted', text: t('lkBody') }), form),
+      links(data && data.store),
+      foot());
+  }
+
+  async function find() {
+    const ref = lk.ref.trim();
+    if (!ref || !/^\d{4}$/.test(lk.tail)) { lk.err = 'lkMissing'; return paint(); }
+    lk.busy = true; lk.err = ''; paint();
+    try {
+      const r = await rpc('order_track_find', { p_handle: handle, p_ref: ref, p_tail: lk.tail });
+      lk.busy = false;
+      if (r && r.error === 'limit') { lk.err = 'lkLimit'; return paint(); }
+      if (!r || !r.track) { lk.err = 'lkNotFound'; return paint(); }
+      data = { store: r.store || (data && data.store) || {}, customer: { gender: r.gender }, order: { number: r.number } };
+      trk = r.track;
+      applyBrand((data.store || {}).color);
+      view = { kind: 'track' };
+      paint();
+      window.scrollTo({ top: 0 });
+    } catch (_) {
+      lk.busy = false; lk.err = 'netRetry'; paint();
+    }
+  }
+
   async function rpc(name, args) {
     const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
       method: 'POST',
@@ -608,6 +889,7 @@
     cancelled: ['err', 'canTitle', 'canBody'],
     not_found: ['err', 'badTitle', 'badBody'],
     network: ['err', 'netTitle', 'netBody'],
+    trkOff: ['err', 'lkOffTitle', 'lkOffBody'],
   };
 
   // بيرسم الشاشة الحالية باللغة الحالية
@@ -615,12 +897,21 @@
     header();
     if (view.kind === 'loading') return loadingView();
     if (view.kind === 'order') return render();
+    if (view.kind === 'track') return trackView();
+    if (view.kind === 'lookup') return lookupView();
     const [kind, title, body] = STATES[view.kind] || STATES.not_found;
     const name = data && data.store && data.store.name;
     stateView(kind, title, body, { store: name || t('theStore'), Store: name || t('theStoreCap') });
   }
 
   function show(status) {
+    const confirmedHere = status === 'confirmed';
+    // الطلب عليه متابعة: بعد التأكيد (أو لو التاجر أكّده/شحنه) بنوري المراحل
+    if (trk) {
+      const useTrack = status !== 'not_found' && status !== 'network' &&
+        (trk.stage !== 'new' || status === 'confirmed' || status === 'expired' || status === 'cancelled');
+      if (useTrack) { view = { kind: 'track', confirmedHere }; return paint(); }
+    }
     view = { kind: status === 'pending' ? 'order' : STATES[status] ? status : 'not_found' };
     paint();
   }
@@ -642,11 +933,23 @@
   async function load() {
     setLang(lang);
     paint();
+    if (lookupMode) {
+      try {
+        const st = await rpc('order_track_store', { p_handle: handle });
+        if (!st || !st.store) { view = { kind: 'trkOff' }; return paint(); }
+        data = { store: st.store, customer: {} };
+        if (!chosen && okLang(st.lang)) setLang(st.lang);
+        applyBrand((data.store || {}).color);
+        view = { kind: 'lookup' };
+        return paint();
+      } catch (_) { return show('network'); }
+    }
     if (!token || token.length < 8) return show('not_found');
     try {
       const r = await rpc('order_link_get', handle ? { p_token: token, p_handle: handle } : { p_token: token });
       if (!r || !r.payload) return show('not_found');
       data = r.payload;
+      trk = r.track && typeof r.track === 'object' ? r.track : null;
       // لغة التاجر الافتراضية، إلا لو العميل اختار بنفسه قبل كده
       if (!chosen && okLang(data.lang)) setLang(data.lang);
       applyBrand((data.store || {}).color);

@@ -34,13 +34,20 @@
     -webkit-font-smoothing: antialiased;
     min-height: 100vh;
   }
-  .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px 120px; }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 0 16px 120px; position: relative; }
 
   /* ── رأس المحل ── */
   .hero {
     background: var(--brand); color: var(--brand-ink);
-    padding: 28px 20px 56px; text-align: center;
+    padding: 28px 20px 56px; text-align: center; position: relative;
   }
+  .lang {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 12px;
+    min-width: 40px; height: 32px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.35); background: rgba(255,255,255,.16);
+    color: var(--brand-ink); font: 700 13px/1 Cairo, system-ui, sans-serif; cursor: pointer;
+  }
+  .lang:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 2px; }
   .logo {
     width: 56px; height: 56px; border-radius: 16px; margin: 0 auto 10px;
     background: rgba(255,255,255,.18); display: grid; place-items: center;
@@ -81,6 +88,8 @@
   }
   .stepper button:disabled { color: var(--ink-3); cursor: default; }
   .stepper span { min-width: 28px; text-align: center; font-weight: 700; }
+  /* نفس الشكل في الاتجاهين: − يسار و + يمين */
+  [dir=ltr] .stepper { flex-direction: row-reverse; }
   .qty-static { color: var(--ink-2); font-size: 12.5px; }
   .opts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .opt {
@@ -147,13 +156,14 @@
 </head>
 <body>
 <header class="hero" id="hero">
+  <button type="button" class="lang" id="langBtn" hidden></button>
   <div class="logo" id="logo"></div>
   <p class="store" id="store">&nbsp;</p>
   <p class="tagline" id="tagline" hidden></p>
 </header>
 
 <main class="wrap" id="app">
-  <section class="card lift">
+  <section class="card lift" id="loading" aria-busy="true">
     <div class="skel" style="width:40%"></div>
     <div class="skel"></div>
     <div class="skel" style="width:70%"></div>
@@ -167,20 +177,184 @@
   const SUPABASE_URL = 'https://sipuriesvzlhuyojnnrl.supabase.co';
   // مفتاح عام (publishable) — بيسمح بس بالدالتين بتوع اللينك، والجدول مقفول.
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNpcHVyaWVzdnpsaHV5b2pubnJsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4NjY2MjIsImV4cCI6MjA5NDQ0MjYyMn0.092_c2j0rwQ2FdBs3kZyDrTc1YZm34q1RsnpPznm9Ug';
+  const PRIVACY_URL = 'https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html';
+  const LANG_KEY = 'ordaxo_lang';
+
+  // ── النصوص ──
+  // القيمة ممكن تكون نص، أو {m, f, n} للعربي حسب نوع العميل (n = غير معروف).
+  const I18N = {
+    ar: {
+      pageTitle: 'تأكيد الطلب',
+      loading: 'جارٍ تحميل الطلب…',
+      langBtn: 'EN',
+      langLabel: 'English',
+      hello: 'أهلاً {name}',
+      helloAnon: 'أهلاً بك',
+      review: { f: 'راجعي طلبك وأكّديه', m: 'راجع طلبك وأكّده', n: 'راجع الطلب وأكّده' },
+      hintEdit: '{review}. إذا كان هناك ما يحتاج إلى تعديل اضغط «أريد التعديل».',
+      hintContact: '{review}. إذا كان هناك ما يحتاج إلى تعديل تواصل مع المتجر.',
+      orderNo: 'طلب {n}',
+      products: 'المنتجات',
+      qty: 'الكمية: {q}',
+      inc: 'زيادة',
+      dec: 'تقليل',
+      variantGroup: 'المقاس أو اللون',
+      soldOut: 'نفد',
+      summary: 'الحساب',
+      subtotal: 'المنتجات',
+      shippingFee: 'الشحن',
+      discount: 'الخصم',
+      total: 'الإجمالي',
+      paid: 'المدفوع',
+      due: 'المطلوب عند الاستلام',
+      paidFull: 'الطلب مدفوع بالكامل',
+      approx: 'الحساب بعد التعديل تقريبي، ويؤكده المتجر.',
+      delivery: 'التوصيل',
+      address: 'العنوان',
+      notes: 'ملاحظة للمتجر (اختياري)',
+      notesPh: 'مثلاً: التوصيل بعد الساعة 5',
+      courier: 'شركة الشحن:',
+      btnEdit: 'أريد التعديل',
+      btnConfirm: { f: 'أكّدي الطلب', m: 'أكّد الطلب', n: 'تأكيد الطلب' },
+      btnBack: 'رجوع',
+      btnSend: 'إرسال التعديل للمتجر',
+      contactStore: 'تواصل مع المتجر',
+      instagram: 'إنستجرام', facebook: 'فيسبوك', tiktok: 'تيك توك', website: 'الموقع',
+      footMade: 'صُنع بواسطة',
+      footTag: 'لإدارة طلباتك بسهولة',
+      privacy: 'الخصوصية',
+      noChange: 'لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.',
+      cancelAll: 'لإلغاء الطلب بالكامل تواصل مع المتجر.',
+      netRetry: 'حدثت مشكلة في الاتصال. حاول مرة أخرى.',
+      theStore: 'المتجر',
+      theStoreCap: 'المتجر',
+      okTitle: 'تم تأكيد طلبك',
+      okBody: 'شكرًا لثقتك. سيجهّز {store} طلبك ويرسله إليك.',
+      editTitle: 'وصل التعديل إلى المتجر',
+      editBody: 'سيراجع {store} التعديل ويرد عليك قريبًا.',
+      expTitle: 'انتهت صلاحية هذا الرابط',
+      expBody: 'تواصل مع {store} ليرسل لك رابطًا جديدًا.',
+      canTitle: 'تم إلغاء هذا الطلب',
+      canBody: 'إذا كان ذلك عن طريق الخطأ، تواصل مع {store}.',
+      badTitle: 'الرابط غير صالح',
+      badBody: 'تأكد من فتح الرابط كاملًا كما وصلك.',
+      netTitle: 'تعذّر الوصول إلى الطلب',
+      netBody: 'تأكد من اتصالك بالإنترنت ثم افتح الرابط مرة أخرى.',
+    },
+    en: {
+      pageTitle: 'Confirm your order',
+      loading: 'Loading your order…',
+      langBtn: 'ع',
+      langLabel: 'العربية',
+      hello: 'Hi {name}',
+      helloAnon: 'Hi there',
+      review: 'Please review your order and confirm it',
+      hintEdit: '{review}. Need to change something? Tap “Request a change”.',
+      hintContact: '{review}. Need to change something? Contact the shop.',
+      orderNo: 'Order {n}',
+      products: 'Items',
+      qty: 'Qty: {q}',
+      inc: 'Increase',
+      dec: 'Decrease',
+      variantGroup: 'Size or color',
+      soldOut: 'Sold out',
+      summary: 'Summary',
+      subtotal: 'Items',
+      shippingFee: 'Shipping',
+      discount: 'Discount',
+      total: 'Total',
+      paid: 'Paid',
+      due: 'Due on delivery',
+      paidFull: 'Fully paid',
+      approx: 'The total after changes is an estimate; the shop will confirm it.',
+      delivery: 'Delivery',
+      address: 'Address',
+      notes: 'Note for the shop (optional)',
+      notesPh: 'e.g. Please deliver after 5 pm',
+      courier: 'Courier:',
+      btnEdit: 'Request a change',
+      btnConfirm: 'Confirm order',
+      btnBack: 'Back',
+      btnSend: 'Send changes to the shop',
+      contactStore: 'Contact the shop',
+      instagram: 'Instagram', facebook: 'Facebook', tiktok: 'TikTok', website: 'Website',
+      footMade: 'Made with',
+      footTag: 'Manage your orders with ease',
+      privacy: 'Privacy',
+      noChange: 'Nothing has changed yet. Adjust a quantity, size or the address, or leave a note.',
+      cancelAll: 'To cancel the whole order, please contact the shop.',
+      netRetry: 'Connection problem. Please try again.',
+      theStore: 'the shop',
+      theStoreCap: 'The shop',
+      okTitle: 'Your order is confirmed',
+      okBody: 'Thank you for your trust! {Store} will prepare your order and send it your way.',
+      editTitle: 'Your changes reached the shop',
+      editBody: '{Store} will review them and get back to you soon.',
+      expTitle: 'This link has expired',
+      expBody: 'Ask {store} to send you a new link.',
+      canTitle: 'This order was cancelled',
+      canBody: 'If this is a mistake, please contact {store}.',
+      badTitle: 'This link isn’t valid',
+      badBody: 'Make sure you opened the full link exactly as you received it.',
+      netTitle: 'We couldn’t load your order',
+      netBody: 'Check your internet connection, then open the link again.',
+    },
+  };
 
   const $ = (id) => document.getElementById(id);
   const app = $('app');
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const token = (new URLSearchParams(location.search).get('t') || location.hash.replace('#', '')).trim();
 
+  const store = {
+    get() { try { return localStorage.getItem(LANG_KEY); } catch (_) { return null; } },
+    set(v) { try { localStorage.setItem(LANG_KEY, v); } catch (_) { /* وضع خاص */ } },
+  };
+  const okLang = (l) => (l === 'ar' || l === 'en' ? l : null);
+  const chosen = okLang(store.get());   // اختيار العميل نفسه (لو اختار قبل كده)
+  let lang = chosen || 'ar';
+
   let data = null;      // payload
+  let view = { kind: 'loading' };
   let editing = false;
   let qty = {};         // id → الكمية الجديدة
   let vari = {};        // id → المقاس/اللون الجديد (id التوليفة)
+  let draft = {};       // العنوان/الملاحظة المكتوبين (بيفضلوا لو اتغيّرت اللغة)
+
+  const gender = () => {
+    const g = data && data.customer && data.customer.gender;
+    return g === 'm' || g === 'f' ? g : 'n';
+  };
+
+  function t(key, vars) {
+    let v = I18N[lang][key] ?? I18N.ar[key] ?? key;
+    if (typeof v === 'object') v = v[gender()] ?? v.n;
+    return vars ? v.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : v;
+  }
+
+  // ── بناء العناصر: كل بيانات الطلب بتدخل كـ textContent بس ──
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props || {})) {
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'text') el.textContent = v;
+      else if (k === 'value') el.value = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (const c of kids.flat()) {
+      if (c == null || c === false || c === '') continue;
+      el.append(c instanceof Node ? c : String(c));
+    }
+    return el;
+  }
+  // نص جاي من التاجر/العميل: اتجاهه حسب محتواه
+  const bidi = (s) => h('span', { dir: 'auto', text: s });
 
   // ── أرقام ──
   const fmt = (n) => {
-    const cur = (data && data.order && data.order.currency) || 'ج';
+    const o = (data && data.order) || {};
+    const cur = (lang === 'en' ? o.currencyEn : o.currencyAr) || o.currency || 'ج';
     const v = Math.round((Number(n) || 0) * 100) / 100;
     return v.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ' + cur;
   };
@@ -200,47 +374,60 @@
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', c);
   }
 
-  function header(p) {
-    const s = p.store || {};
-    $('store').textContent = s.name || 'تأكيد الطلب';
-    document.title = (s.name ? s.name + ' · ' : '') + 'تأكيد الطلب';
-    if (s.tagline) { $('tagline').textContent = s.tagline; $('tagline').hidden = false; }
+  function header() {
+    const s = (data && data.store) || {};
+    $('store').textContent = s.name || (data ? t('pageTitle') : '\u00a0');
+    document.title = (s.name ? s.name + ' · ' : '') + t('pageTitle');
+    const tg = $('tagline');
+    tg.hidden = !s.tagline;
+    tg.textContent = s.tagline || '';
     const logo = $('logo');
-    if (s.logo && /^https:\/\//.test(s.logo)) {
-      logo.innerHTML = `<img alt="" src="${esc(s.logo)}">`;
-    } else {
-      logo.textContent = (s.name || 'O').trim().charAt(0);
-    }
-    applyBrand(s.color);
+    logo.replaceChildren();
+    if (s.logo && /^https:\/\//.test(s.logo)) logo.append(h('img', { alt: '', src: s.logo }));
+    else if (data) logo.textContent = (s.name || 'O').trim().charAt(0);
+    const btn = $('langBtn');
+    btn.textContent = t('langBtn');
+    btn.setAttribute('aria-label', t('langLabel'));
+    btn.setAttribute('lang', lang === 'ar' ? 'en' : 'ar');
+    btn.hidden = false;
   }
 
-  function linksHtml(s) {
+  function links(s) {
     const L = (s && s.links) || {};
-    const names = { instagram: 'إنستجرام', facebook: 'فيسبوك', tiktok: 'تيك توك', website: 'الموقع' };
-    const out = Object.keys(names)
+    const out = ['instagram', 'facebook', 'tiktok', 'website']
       .filter((k) => typeof L[k] === 'string' && /^https:\/\//.test(L[k]))
-      .map((k) => `<a href="${esc(L[k])}" target="_blank" rel="noopener">${names[k]}</a>`);
+      .map((k) => h('a', { href: L[k], target: '_blank', rel: 'noopener', text: t(k) }));
     if (s && s.whatsapp && /^\d{8,15}$/.test(s.whatsapp)) {
-      out.unshift(`<a href="https://wa.me/${s.whatsapp}" target="_blank" rel="noopener">تواصل مع المتجر</a>`);
+      out.unshift(h('a', { href: `https://wa.me/${s.whatsapp}`, target: '_blank', rel: 'noopener', text: t('contactStore') }));
     }
-    return out.length ? `<div class="links">${out.join('')}</div>` : '';
+    return out.length ? h('div', { class: 'links' }, out) : null;
   }
 
-  const foot = `<p class="foot">صُنع بواسطة <b>Ordaxo</b> · لإدارة طلباتك بسهولة · <a href="https://magddev.github.io/ordaxo-legal/ORDAXO_PRIVACY_POLICY.html">الخصوصية</a></p>`;
+  const foot = () => h('p', { class: 'foot' },
+    t('footMade') + ' ', h('b', { text: 'Ordaxo' }), ' · ' + t('footTag') + ' · ',
+    h('a', { href: PRIVACY_URL, text: t('privacy') }));
 
-  // ── الحالات النهائية ──
+  // ── الحالات النهائية ── (أيقونات ثابتة، مفيهاش أي بيانات)
   const ICONS = {
     ok: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
     wait: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     err: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
   };
-  function stateView(kind, title, body, store) {
+  function stateView(kind, titleKey, bodyKey, vars) {
     $('bar').hidden = true;
-    app.innerHTML = `<section class="card lift state">
-      <div class="badge ${kind}">${ICONS[kind]}</div>
-      <h1>${esc(title)}</h1><p class="muted">${esc(body)}</p>
-      ${linksHtml(store)}
-    </section>${foot}`;
+    const badge = h('div', { class: `badge ${kind}` });
+    badge.innerHTML = ICONS[kind];
+    app.replaceChildren(
+      h('section', { class: 'card lift state' },
+        badge, h('h1', { text: t(titleKey, vars) }), h('p', { class: 'muted', text: t(bodyKey, vars) }),
+        links(data && data.store)),
+      foot());
+  }
+
+  function loadingView() {
+    $('bar').hidden = true;
+    app.replaceChildren(h('section', { class: 'card lift', 'aria-busy': 'true', 'aria-label': t('loading') },
+      h('div', { class: 'skel', style: 'width:40%' }), h('div', { class: 'skel' }), h('div', { class: 'skel', style: 'width:70%' })));
   }
 
   // ── الحساب (بيتحسب تاني لو العميل غيّر الكميات) ──
@@ -258,115 +445,98 @@
     return { sub, delivery, discount, total, paid, due: Math.max(0, total - paid) };
   }
 
+  const row = (cls, label, value) =>
+    h('div', { class: cls ? `row ${cls}` : 'row' }, h('span', { text: label }), h('span', { class: 'num', text: value }));
+
   function render() {
     const p = data, o = p.order || {}, c = p.customer || {}, e = p.edits || {};
-    const t = totals();
-    const g = c.gender;
-    const hi = c.name ? `أهلاً ${esc(c.name.split(' ')[0])}` : 'أهلاً بك';
-    const review = g === 'f' ? 'راجعي طلبك وأكّديه' : g === 'm' ? 'راجع طلبك وأكّده' : 'راجع الطلب وأكّده';
+    const tt = totals();
+    const items = o.items || [];
 
-    const itemsHtml = (o.items || []).map((i) => {
+    const itemEls = items.map((i) => {
       const q = qty[i.id] ?? i.qty;
-      const canRemove = e.remove !== false;
-      const min = canRemove ? 0 : 1;
+      const min = e.remove !== false ? 0 : 1;
       const control = editing && e.quantity !== false
-        ? `<div class="stepper">
-             <button type="button" data-id="${esc(i.id)}" data-d="1" aria-label="زيادة" ${q >= 99 ? 'disabled' : ''}>+</button>
-             <span class="num">${q}</span>
-             <button type="button" data-id="${esc(i.id)}" data-d="-1" aria-label="تقليل" ${q <= min ? 'disabled' : ''}>−</button>
-           </div>`
-        : `<div class="qty-static num">الكمية: ${q}</div>`;
+        ? h('div', { class: 'stepper' },
+            h('button', { type: 'button', 'aria-label': t('inc'), disabled: q >= 99, onclick: () => step(i, 1), text: '+' }),
+            h('span', { class: 'num', text: q }),
+            h('button', { type: 'button', 'aria-label': t('dec'), disabled: q <= min, onclick: () => step(i, -1), text: '−' }))
+        : h('div', { class: 'qty-static num', text: t('qty', { q }) });
       const opts = Array.isArray(i.options) ? i.options : [];
       const curV = vari[i.id] ?? i.variant;
       const curOpt = opts.find((x) => x.id === curV);
       const changedV = curV !== i.variant && curOpt;
       const specs = changedV ? curOpt.label : i.specs;
       const picker = editing && e.variant !== false && opts.length > 1 && q > 0
-        ? `<div class="opts" role="group" aria-label="المقاس أو اللون">${opts.map((x) =>
-            `<button type="button" class="opt" data-item="${esc(i.id)}" data-v="${esc(x.id)}"
-               aria-pressed="${x.id === curV}" ${x.out ? 'disabled title="نفد"' : ''}>${esc(x.label)}</button>`).join('')}</div>`
-        : '';
-      return `<div class="item ${q === 0 ? 'removed' : ''}">
-        <div class="info">
-          <div class="name">${esc(i.name)}</div>
-          ${specs ? `<div class="specs ${changedV ? 'changed' : ''}">${esc(specs)}</div>` : ''}
-          ${picker}
-          ${control}
-        </div>
-        <div class="price num">${fmt((Number(i.price) || 0) * q)}</div>
-      </div>`;
-    }).join('');
+        ? h('div', { class: 'opts', role: 'group', 'aria-label': t('variantGroup') }, opts.map((x) =>
+            h('button', {
+              type: 'button', class: 'opt', 'aria-pressed': String(x.id === curV),
+              disabled: !!x.out, title: x.out ? t('soldOut') : null,
+              onclick: () => { if (x.id === i.variant) delete vari[i.id]; else vari[i.id] = x.id; render(); },
+            }, bidi(x.label))))
+        : null;
+      return h('div', { class: q === 0 ? 'item removed' : 'item' },
+        h('div', { class: 'info' },
+          h('div', { class: 'name' }, bidi(i.name)),
+          specs ? h('div', { class: changedV ? 'specs changed' : 'specs' }, bidi(specs)) : null,
+          picker, control),
+        h('div', { class: 'price num', text: fmt((Number(i.price) || 0) * q) }));
+    });
 
-    app.innerHTML = `
-      <section class="card lift">
-        <p class="hello">${hi}</p>
-        <p class="muted">${review}. إذا كان هناك ما يحتاج إلى تعديل ${e.enabled ? 'اضغط «أريد التعديل».' : 'تواصل مع المتجر.'}</p>
-        <span class="chip num">طلب ${esc(o.number || '')}</span>
-      </section>
+    const field = (key, id, ph) => {
+      const ta = h('textarea', { id, maxlength: 400, dir: 'auto', placeholder: ph || null,
+        oninput: (ev) => { draft[key] = ev.target.value; } });
+      ta.value = draft[key] ?? (key === 'addr' ? o.address || '' : '');
+      return ta;
+    };
 
-      <section class="card">
-        <h2>المنتجات</h2>
-        ${itemsHtml}
-      </section>
+    const delivery = editing && e.address !== false
+      ? [h('label', { for: 'addr', text: t('address') }), field('addr', 'addr'),
+         h('label', { for: 'notes', text: t('notes') }), field('notes', 'notes', t('notesPh'))]
+      : [h('p', { class: 'muted' }, bidi(o.address || '')),
+         o.shipping ? h('p', { class: 'muted' }, t('courier') + ' ', bidi(o.shipping)) : null];
 
-      <section class="card">
-        <h2>الحساب</h2>
-        <div class="row"><span>المنتجات</span><span class="num">${fmt(t.sub)}</span></div>
-        ${t.delivery ? `<div class="row"><span>الشحن</span><span class="num">${fmt(t.delivery)}</span></div>` : ''}
-        ${t.discount ? `<div class="row"><span>الخصم</span><span class="num">−${fmt(t.discount)}</span></div>` : ''}
-        <div class="row total"><span>الإجمالي</span><span class="num">${fmt(t.total)}</span></div>
-        ${t.paid ? `<div class="row"><span>المدفوع</span><span class="num">${fmt(t.paid)}</span></div>` : ''}
-        <div class="row due"><span>${t.due ? 'المطلوب عند الاستلام' : 'الطلب مدفوع بالكامل'}</span><span class="num">${t.due ? fmt(t.due) : ''}</span></div>
-        ${editing ? '<p class="note">الحساب بعد التعديل تقريبي، ويؤكده المتجر.</p>' : ''}
-      </section>
-
-      <section class="card">
-        <h2>التوصيل</h2>
-        ${editing && e.address !== false
-          ? `<label for="addr">العنوان</label><textarea id="addr" maxlength="400">${esc(o.address || '')}</textarea>
-             <label for="notes">ملاحظة للمتجر (اختياري)</label><textarea id="notes" maxlength="400" placeholder="مثلاً: التوصيل بعد الساعة 5"></textarea>`
-          : `<p class="muted">${esc(o.address || '')}</p>
-             ${o.shipping ? `<p class="muted">شركة الشحن: ${esc(o.shipping)}</p>` : ''}`}
-      </section>
-      ${linksHtml(p.store)}
-      ${foot}`;
-
-    app.querySelectorAll('.stepper button').forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.id;
-      const item = (o.items || []).find((i) => String(i.id) === id);
-      const min = e.remove !== false ? 0 : 1;
-      const next = Math.max(min, Math.min(99, (qty[id] ?? item.qty) + Number(b.dataset.d)));
-      // الاحتفاظ بالعنوان المكتوب قبل إعادة الرسم
-      const a = $('addr')?.value, n = $('notes')?.value;
-      qty[id] = next; render();
-      if (a !== undefined) $('addr').value = a;
-      if (n !== undefined) $('notes').value = n;
-    }));
-
-    app.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => {
-      const id = b.dataset.item;
-      const item = (o.items || []).find((i) => String(i.id) === id);
-      const a = $('addr')?.value, n = $('notes')?.value;
-      if (b.dataset.v === item.variant) delete vari[id]; else vari[id] = b.dataset.v;
-      render();
-      if (a !== undefined) $('addr').value = a;
-      if (n !== undefined) $('notes').value = n;
-    }));
+    const review = t('review');
+    app.replaceChildren(
+      h('section', { class: 'card lift' },
+        h('p', { class: 'hello', text: c.name ? t('hello', { name: String(c.name).split(' ')[0] }) : t('helloAnon') }),
+        h('p', { class: 'muted', text: t(e.enabled ? 'hintEdit' : 'hintContact', { review }) }),
+        h('span', { class: 'chip num', text: t('orderNo', { n: o.number || '' }) })),
+      h('section', { class: 'card' }, h('h2', { text: t('products') }), itemEls),
+      h('section', { class: 'card' },
+        h('h2', { text: t('summary') }),
+        row('', t('subtotal'), fmt(tt.sub)),
+        tt.delivery ? row('', t('shippingFee'), fmt(tt.delivery)) : null,
+        tt.discount ? row('', t('discount'), '−' + fmt(tt.discount)) : null,
+        row('total', t('total'), fmt(tt.total)),
+        tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
+        row('due', tt.due ? t('due') : t('paidFull'), tt.due ? fmt(tt.due) : ''),
+        editing ? h('p', { class: 'note', text: t('approx') }) : null),
+      h('section', { class: 'card' }, h('h2', { text: t('delivery') }), delivery),
+      links(p.store),
+      foot());
 
     // ── الأزرار تحت ──
     const bar = $('barIn');
     if (!editing) {
-      bar.innerHTML = `${e.enabled ? '<button class="btn ghost" id="bEdit">أريد التعديل</button>' : ''}
-        <button class="btn primary" id="bOk">${g === 'f' ? 'أكّدي الطلب' : g === 'm' ? 'أكّد الطلب' : 'تأكيد الطلب'}</button>`;
-      $('bOk').onclick = () => send('confirm');
-      if ($('bEdit')) $('bEdit').onclick = () => { editing = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      bar.replaceChildren(
+        e.enabled ? h('button', { class: 'btn ghost', id: 'bEdit', text: t('btnEdit'),
+          onclick: () => { editing = true; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }) : null,
+        h('button', { class: 'btn primary', id: 'bOk', text: t('btnConfirm'), onclick: () => send('confirm') }));
     } else {
-      bar.innerHTML = `<button class="btn ghost" id="bCancel">رجوع</button>
-        <button class="btn primary" id="bSend">إرسال التعديل للمتجر</button>`;
-      $('bCancel').onclick = () => { editing = false; qty = {}; vari = {}; render(); };
-      $('bSend').onclick = () => send('edit');
+      bar.replaceChildren(
+        h('button', { class: 'btn ghost', id: 'bCancel', text: t('btnBack'),
+          onclick: () => { editing = false; qty = {}; vari = {}; draft = {}; render(); } }),
+        h('button', { class: 'btn primary', id: 'bSend', text: t('btnSend'), onclick: () => send('edit') }));
     }
     $('bar').hidden = false;
+  }
+
+  function step(item, d) {
+    const e = data.edits || {};
+    const min = e.remove !== false ? 0 : 1;
+    qty[item.id] = Math.max(min, Math.min(99, (qty[item.id] ?? item.qty) + d));
+    render();
   }
 
   async function rpc(name, args) {
@@ -395,12 +565,12 @@
       const changedItems = items.some((i, k) => i.qty !== o.items[k].qty || i.variant);
       const changedAddr = address !== undefined && address !== (o.address || '').trim();
       if (!changedItems && !changedAddr && !notes) {
-        alert('لا يوجد تغيير. عدّل الكمية أو المقاس أو العنوان، أو اكتب ملاحظة.');
+        alert(t('noChange'));
         btns.forEach((b) => (b.disabled = false));
         return;
       }
       if (items.every((i) => i.qty === 0)) {
-        alert('لإلغاء الطلب بالكامل تواصل مع المتجر.');
+        alert(t('cancelAll'));
         btns.forEach((b) => (b.disabled = false));
         return;
       }
@@ -412,39 +582,62 @@
       show(res);
     } catch (_) {
       btns.forEach((b) => (b.disabled = false));
-      alert('حدثت مشكلة في الاتصال. حاول مرة أخرى.');
+      alert(t('netRetry'));
     }
+  }
+
+  const STATES = {
+    confirmed: ['ok', 'okTitle', 'okBody'],
+    edit_requested: ['wait', 'editTitle', 'editBody'],
+    expired: ['err', 'expTitle', 'expBody'],
+    cancelled: ['err', 'canTitle', 'canBody'],
+    not_found: ['err', 'badTitle', 'badBody'],
+    network: ['err', 'netTitle', 'netBody'],
+  };
+
+  // بيرسم الشاشة الحالية باللغة الحالية
+  function paint() {
+    header();
+    if (view.kind === 'loading') return loadingView();
+    if (view.kind === 'order') return render();
+    const [kind, title, body] = STATES[view.kind] || STATES.not_found;
+    const name = data && data.store && data.store.name;
+    stateView(kind, title, body, { store: name || t('theStore'), Store: name || t('theStoreCap') });
   }
 
   function show(status) {
-    const s = data && data.store;
-    const name = (s && s.name) || 'المتجر';
-    switch (status) {
-      case 'confirmed':
-        return stateView('ok', 'تم تأكيد طلبك', `شكراً لثقتك. ${name} هيجهّز الطلب ويبعتهولك.`, s);
-      case 'edit_requested':
-        return stateView('wait', 'وصل التعديل إلى المتجر', `${name} هيراجع التعديل ويرد عليك قريب.`, s);
-      case 'expired':
-        return stateView('err', 'انتهت صلاحية هذا الرابط', `كلّم ${name} يبعتلك لينك جديد.`, s);
-      case 'cancelled':
-        return stateView('err', 'تم إلغاء هذا الطلب', `لو ده غلط كلّم ${name}.`, s);
-      case 'pending':
-        return render();
-      default:
-        return stateView('err', 'الرابط غير صالح', 'تأكد من فتح الرابط كاملًا كما وصلك.', s);
-    }
+    view = { kind: status === 'pending' ? 'order' : STATES[status] ? status : 'not_found' };
+    paint();
   }
 
+  function setLang(l) {
+    lang = l;
+    const root = document.documentElement;
+    root.lang = l;
+    root.dir = l === 'ar' ? 'rtl' : 'ltr';
+  }
+
+  $('langBtn').addEventListener('click', () => {
+    const next = lang === 'ar' ? 'en' : 'ar';
+    store.set(next);
+    setLang(next);
+    paint();
+  });
+
   async function load() {
+    setLang(lang);
+    paint();
     if (!token || token.length < 12) return show('not_found');
     try {
       const r = await rpc('order_link_get', { p_token: token });
       if (!r || !r.payload) return show('not_found');
       data = r.payload;
-      header(data);
+      // لغة التاجر الافتراضية، إلا لو العميل اختار بنفسه قبل كده
+      if (!chosen && okLang(data.lang)) setLang(data.lang);
+      applyBrand((data.store || {}).color);
       show(r.status);
     } catch (_) {
-      stateView('err', 'تعذّر الوصول إلى الطلب', 'تأكد من اتصالك بالإنترنت ثم افتح الرابط مرة أخرى.');
+      show('network');
     }
   }
   load();

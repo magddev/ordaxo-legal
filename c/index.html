@@ -78,6 +78,18 @@
   .item .specs { color: var(--ink-3); font-size: 12.5px; }
   .item .price { font-weight: 600; font-size: 14px; white-space: nowrap; }
   .item.removed .name, .item.removed .price { text-decoration: line-through; color: var(--ink-3); }
+  /* صورة المنتج (من ملف المتجر أونلاين، لو موجود) */
+  .thumb {
+    flex: 0 0 56px; width: 56px; height: 56px; border-radius: 12px; overflow: hidden;
+    background: var(--brand-soft); display: grid; place-items: center; align-self: flex-start;
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .ph { color: var(--brand); font-weight: 700; font-size: 18px; }
+  .item.removed .thumb { opacity: .45; }
+  .line .thumb { flex-basis: 40px; width: 40px; height: 40px; border-radius: 10px; }
+  .line .thumb .ph { font-size: 14px; }
+  .line.pic { align-items: center; }
+  .line .who { display: flex; align-items: center; gap: 10px; min-width: 0; }
 
   .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; margin-top: 6px; }
   .stepper button {
@@ -589,6 +601,51 @@
     return { sub, delivery, discount, total, paid, due: Math.max(0, total - paid) };
   }
 
+  // ── صور المنتجات ──
+  // من ملف المتجر أونلاين العام (public-catalogs/<صاحب المتجر>/store.json)،
+  // ومطابقة بالاسم. لو مفيش متجر أو صورة، الصفحة بتفضل زي ما هي.
+  let pics = {};        // اسم المنتج (مُطبّع) → رابط الصورة
+  const IMG_OK = /^https:\/\/sipuriesvzlhuyojnnrl\.supabase\.co\/storage\/v1\/object\/public\/store-images\/[0-9a-f-]{36}\/[A-Za-z0-9._-]+$/;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  const norm = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const picFor = (name) => pics[norm(name)] || '';
+  const hasPics = () => (data && data.order && data.order.items || []).some((i) => picFor(i.name));
+
+  function thumb(name) {
+    const src = picFor(name);
+    const box = h('div', { class: 'thumb', 'aria-hidden': 'true' });
+    if (src) {
+      const im = h('img', { alt: '', src, loading: 'lazy', decoding: 'async' });
+      im.addEventListener('error', () => { box.replaceChildren(h('span', { class: 'ph', text: String(name || '').trim().charAt(0) })); });
+      box.append(im);
+    } else box.append(h('span', { class: 'ph', text: String(name || '').trim().charAt(0) }));
+    return box;
+  }
+
+  async function loadPics(owner) {
+    try {
+      if (!owner && handle) {
+        const pg = await rpc('store_page_get', { p_handle: handle });
+        owner = pg && pg.owner;
+      }
+      if (!owner || !UUID.test(String(owner))) return;
+      const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/public-catalogs/${owner}/store.json`);
+      if (!r.ok) return;
+      const cat = await r.json();
+      const imgs = Array.isArray(cat.imgs) ? cat.imgs : [];
+      const map = {};
+      (Array.isArray(cat.products) ? cat.products : []).forEach((p) => {
+        const i = Array.isArray(p.img) ? p.img[0] : null;
+        const src = Number.isInteger(i) ? imgs[i] : null;
+        const k = norm(p.name);
+        if (k && typeof src === 'string' && IMG_OK.test(src) && !map[k]) map[k] = src;
+      });
+      pics = map;
+      // مش بنعيد الرسم والعميل بيعدّل (عشان ما يفقدش مكان الكتابة)
+      if (hasPics() && !editing && (view.kind === 'order' || view.kind === 'track')) paint();
+    } catch (_) { /* الصور إضافة، مش لازمة */ }
+  }
+
   const row = (cls, label, value) =>
     h('div', { class: cls ? `row ${cls}` : 'row' }, h('span', { text: label }), h('span', { class: 'num', text: value }));
 
@@ -596,6 +653,7 @@
     const p = data, o = p.order || {}, c = p.customer || {}, e = p.edits || {};
     const tt = totals();
     const items = o.items || [];
+    const showPics = hasPics();
 
     const itemEls = items.map((i) => {
       const q = qty[i.id] ?? i.qty;
@@ -620,6 +678,7 @@
             }, bidi(x.label))))
         : null;
       return h('div', { class: q === 0 ? 'item removed' : 'item' },
+        showPics ? thumb(i.name) : null,
         h('div', { class: 'info' },
           h('div', { class: 'name' }, bidi(i.name)),
           specs ? h('div', { class: changedV ? 'specs changed' : 'specs' }, bidi(specs)) : null,
@@ -763,9 +822,11 @@
     const o = data && data.order;
     if (!o || !Array.isArray(o.items) || !o.items.length) return null;
     const tt = totals();
+    const showPics = hasPics();
     return h('section', { class: 'card' }, h('h2', { text: t('yourOrder') }),
-      o.items.map((i) => h('div', { class: 'line' },
-        h('span', null, bidi(i.name), h('span', { class: 'q num', text: ' × ' + i.qty })),
+      o.items.map((i) => h('div', { class: 'line' + (showPics ? ' pic' : '') },
+        h('span', { class: showPics ? 'who' : null }, showPics ? thumb(i.name) : null,
+          h('span', null, bidi(i.name), h('span', { class: 'q num', text: ' × ' + i.qty }))),
         h('span', { class: 'num', text: fmt((Number(i.price) || 0) * i.qty) }))),
       row('total', t('total'), fmt(tt.total)),
       tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
@@ -954,6 +1015,7 @@
       if (!chosen && okLang(data.lang)) setLang(data.lang);
       applyBrand((data.store || {}).color);
       show(r.status);
+      loadPics(r.cat);
     } catch (_) {
       show('network');
     }

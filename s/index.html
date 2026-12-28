@@ -38,6 +38,9 @@ main{max-width:720px;margin:0 auto;padding:12px}
 .track::-webkit-scrollbar{display:none}
 .track img{flex:none;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;cursor:zoom-in}
 .noimg{display:flex;align-items:center;justify-content:center;height:100%;font-size:40px}
+.share{position:absolute;bottom:8px;inset-inline-end:8px;width:34px;height:34px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.92);color:#1A1D2E;display:flex;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18);z-index:2}
+.card.focus{outline:3px solid var(--p);outline-offset:2px}
+.tip{position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#1A1D2E;color:#fff;font-size:13px;padding:9px 16px;border-radius:999px;z-index:90;max-width:88vw;text-align:center}
 .dots{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:5px}
 .dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 0 2px rgba(0,0,0,.4)}
 .dots i.on{background:#fff;width:14px;border-radius:3px}
@@ -268,6 +271,7 @@ body.site{background:var(--bg);color:var(--ink);font-family:var(--s-font);paddin
 .site-b .price{grid-area:p;align-self:end;padding-top:4px}
 .site-b .add,.site-b .qty{grid-area:a;align-self:center}
 .site-b .price b{color:var(--s-acct)}
+.site-b .share,.site-d .share{width:26px;height:26px;bottom:3px;inset-inline-end:3px}
 .site-b .dots,.site-b .arr,.site-d .dots,.site-d .arr{display:none!important}
 .site-d .name{font-size:13px}
 .site-d .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -415,6 +419,7 @@ ar:{
   doneTitle:'وصل طلبك إلى {x}', orderNo:'رقم طلبك', doneBody:'سيراجع المتجر طلبك ويتواصل معك للتأكيد والشحن.',
   contactWa:'تواصل مع المتجر على واتساب', waHello:'مرحبًا، أنا {name}. أرسلت طلبًا من المتجر رقمه {ref}', back:'العودة إلى المتجر',
   whatsapp:'واتساب', instagram:'إنستجرام', facebook:'فيسبوك', tiktok:'تيك توك', website:'الموقع',
+  share:'مشاركة المنتج', linkCopied:'تم نسخ رابط المنتج', pGone:'هذا المنتج غير متاح حاليًا. تصفّح باقي المنتجات.',
   trackOrder:'تابع طلبك', madeBy:'صُنع بواسطة ', madeTail:' · لإدارة طلباتك بسهولة', privacy:'الخصوصية',
   liveNew:'توجد منتجات جديدة، اطلب الكتالوج الجديد من البائع', liveChanged:'الأسعار والكميات محدّثة الآن',
   // رسالة الطلب على واتساب (التطبيق بيقراها: catalog_order_parser.dart)
@@ -458,6 +463,7 @@ en:{
   doneTitle:'Your order reached {x}', orderNo:'Your order number', doneBody:'The store will review your order and contact you to confirm and ship it.',
   contactWa:'Contact the store on WhatsApp', waHello:'Hello, I am {name}. I sent an order from the store, number {ref}', back:'Back to the store',
   whatsapp:'WhatsApp', instagram:'Instagram', facebook:'Facebook', tiktok:'TikTok', website:'Website',
+  share:'Share product', linkCopied:'Product link copied', pGone:'This product isn’t available right now. Take a look at the others.',
   trackOrder:'Track your order', madeBy:'Made with ', madeTail:' · manage your orders with ease', privacy:'Privacy',
   liveNew:'There are new products, ask the seller for the new catalog', liveChanged:'Prices and quantities are up to date',
   mHead:'🛒 New order from the {biz} catalog', mSub:'Subtotal: ', mCode:'Discount code: ', mShip:'🚚 Shipping ({z}): ',
@@ -528,7 +534,7 @@ function loadOnline(cfg){
           if(!d || !d.products){ msg('preparing'); return; }
           list.textContent=''; reLang=null;
           d.live=''; d.submit = pg.accept ? {api:cfg.api, key:cfg.key, handle:h} : null;
-          d.isOnline=true;
+          d.isOnline=true; d.handle=h; d.src=orderSrc(h);
           var st=document.documentElement.style;
           if(d.color) st.setProperty('--p', d.color);
           if(d.color2) st.setProperty('--p2', d.color2);
@@ -539,6 +545,29 @@ function loadOnline(cfg){
         });
     })
     .catch(function(){ msg('offline', true); });
+}
+
+// ── الطلب جه منين ─────────────────────────────────────────────────────────
+// ?src= في لينك التاجر (ig·fb·tt·wa)، ولو مش موجود: من الموقع اللي العميل
+// جه منه. بيتحفظ لحد ما التبويب يتقفل بس، ومفيش أي حاجة بتتبعت لحد غير
+// التاجر (مع الطلب نفسه).
+function detectSrc(qs, ref){
+  var q; try{ q=new URLSearchParams(qs); }catch(e){ return ''; }
+  var s=(q.get('src')||'').toLowerCase();
+  if(/^(ig|fb|tt|wa)$/.test(s)) return s;
+  var h=''; try{ h=new URL(ref).hostname.toLowerCase(); }catch(e){}
+  if(/(^|\.)instagram\.com$/.test(h)) return 'ig';
+  if(/(^|\.)(facebook\.com|fb\.com|messenger\.com)$/.test(h)) return 'fb';
+  if(/(^|\.)tiktok\.com$/.test(h) || q.get('ttclid')) return 'tt';
+  if(/(^|\.)(whatsapp\.com|wa\.me)$/.test(h)) return 'wa';
+  return '';
+}
+function orderSrc(h){
+  var k='ordaxo_src_'+h, s=detectSrc(location.search, document.referrer);
+  try{ if(s) sessionStorage.setItem(k,s); else s=sessionStorage.getItem(k)||''; }catch(e){}
+  // نشيل src من العنوان: لو العميل بعت اللينك لحد، مايتحسبش على نفس المصدر
+  try{ var u=new URL(location.href); if(u.searchParams.has('src')){ u.searchParams.delete('src'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); } }catch(e){}
+  return /^(ig|fb|tt|wa)$/.test(s) ? s : '';
 }
 
 function boot(D){
@@ -1020,6 +1049,11 @@ function buildCard(p, slot){
   var badges=el('div','badges');
   var badgeIn = SITE && (SL==='b' || SL==='d'); // الصورة صغيرة في الصفوف: الشارات جنب الاسم
   if(!badgeIn) gal.appendChild(badges);
+  if(D.isOnline && D.handle){
+    var sb=el('button','share'); sb.type='button'; sb.setAttribute('aria-label',t('share')); sb.title=t('share');
+    sb.appendChild(svgIcon('M12 15V4|M8 8l4-4 4 4|M5 13v6h14v-6', 17));
+    sb.addEventListener('click',function(){ shareProduct(p); }); gal.appendChild(sb);
+  }
   c.appendChild(gal);
   // معلومات
   var info=el('div','info');
@@ -1062,6 +1096,37 @@ function buildCard(p, slot){
   cards[slot+p.id]=rec;
   paintRec(p, rec);
   return c;
+}
+// ── لينك المنتج: ordaxoapp.com/<المتجر>?p=<أول 8 حروف من رقمه> ───────────
+function shortId(id){ return /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(id) ? id.slice(0,8) : id; }
+function productUrl(p){ return 'https://ordaxoapp.com/'+D.handle+'?p='+encodeURIComponent(shortId(p.id)); }
+function findProduct(k){
+  if(!k) return null;
+  if(Object.prototype.hasOwnProperty.call(byId,k)) return byId[k];
+  if(!/^[0-9a-f]{8}$/i.test(k)) return null;
+  var m=D.products.filter(function(p){ return shortId(p.id).toLowerCase()===k.toLowerCase(); });
+  return m.length===1 ? m[0] : null;
+}
+function tip(txt){ var o=document.querySelector('.tip'); if(o) o.remove(); var x=el('div','tip',txt); x.setAttribute('role','status'); document.body.appendChild(x); setTimeout(function(){ x.remove(); }, 3500); }
+function shareProduct(p){
+  var url=productUrl(p);
+  if(navigator.share){ navigator.share({title:p.name, url:url}).catch(function(){}); return; }
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ tip(t('linkCopied')); }, function(){ window.prompt(t('share'), url); });
+  else window.prompt(t('share'), url);
+}
+function openFromLink(){
+  if(!D.isOnline) return;
+  var k=''; try{ k=new URLSearchParams(location.search).get('p')||''; }catch(e){}
+  if(!k) return;
+  var p=findProduct(k), r=p && visible(p) ? cards[p.id] : null;
+  if(!r){ tip(t('pGone')); return; }
+  r.card.classList.add('focus');
+  function go(){ r.card.scrollIntoView({block:'center'}); }
+  go(); requestAnimationFrame(go);
+  // الخطوط لسه بتتحمّل وممكن تحرّك الصفحة؛ بنظبط مرة لو العميل ما لمسش حاجة
+  var moved=false; ['touchstart','wheel','keydown'].forEach(function(ev){ addEventListener(ev,function(){ moved=true; },{once:true,passive:true}); });
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ if(!moved) go(); });
+  setTimeout(function(){ r.card.classList.remove('focus'); }, 6000);
 }
 function paint(p){ recsOf(p.id).forEach(function(r){ paintRec(p, r); }); }
 function paintRec(p, r){ // سعر + مخزون + شارات + حالة الأزرار (بيتنادى تاني بعد التحديث الحي)
@@ -1246,6 +1311,7 @@ function sendOnline(name, phone, addr, notes, sub, dsc, sh){
   var payload={v:1, items:items, code:(dsc>0 && applied)?applied.code:'',
     totals:{sub:sub, disc:dsc, ship:fee, shipKnown:known, total:sub-dsc+fee},
     customer:{name:name, phone:phone, gov:sh?sh.label:'', addr:addr, notes:notes}};
+  if(D.src) payload.src=D.src;
   btn.disabled=true; sending=true; sendLabel();
   var S=D.submit;
   fetch(S.api+'/rest/v1/rpc/catalog_order_submit',{method:'POST',
@@ -1352,8 +1418,8 @@ reLang=function(){
 // السلة المحفوظة: نشيل أي منتج مش موجود في النسخة دي
 for(var k in cart){ if(!byId[cart[k].id] || byId[cart[k].id].hidden) delete cart[k]; }
 if(SITE){ siteSetup(); siteBuild(); siteBar(); }
-renderCats(); render(); renderFab();
-window.ordaxoCatalog = {cart:cart, addToCart:addToCart, setQty:setQty, applyLive:applyLive, byId:byId, openLb:openLb,
+renderCats(); render(); renderFab(); openFromLink();
+window.ordaxoCatalog = {cart:cart, addToCart:addToCart, setQty:setQty, applyLive:applyLive, byId:byId, openLb:openLb, detectSrc:detectSrc, findProduct:findProduct, productUrl:productUrl,
   message:function(n,ph,a,no){ var s=subtotal(), d=discount(s); return orderMessage(n,ph,a,no,s,d,shipInfo()); },
   setLang:function(l){ LANG=l==='en'?'en':'ar'; applyLang(); }};
 }

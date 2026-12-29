@@ -193,6 +193,14 @@
   input.f:focus { outline: 2px solid var(--brand-soft); border-color: var(--brand); }
   .err { color: #B42318; font-size: 13px; margin: 10px 0 0; }
   .btn.block { width: 100%; flex: none; margin-top: 16px; }
+  /* ── العربون ── */
+  .dep-amt { font-size: 24px; font-weight: 700; margin: 2px 0 6px; }
+  .pay { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .pay .who { min-width: 0; }
+  .pay .nm { font-size: 13px; color: var(--ink-2); }
+  .pay .val { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+  .pay .mini { flex: 0 0 auto; min-height: 40px; padding: 6px 16px; text-decoration: none; display: inline-flex; align-items: center; }
+  a.btn { display: grid; place-items: center; text-decoration: none; }
   .link-btn { background: none; border: 0; color: var(--brand); font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: block; margin: 14px auto 0; }
   [hidden] { display: none !important; }
 </style>
@@ -251,6 +259,17 @@
       paid: 'المدفوع',
       due: 'المطلوب عند الاستلام',
       paidFull: 'الطلب مدفوع بالكامل',
+      depNow: 'العربون قبل التجهيز',
+      depRest: 'الباقي عند الاستلام',
+      depHint: 'بعد تأكيد الطلب ستظهر لك طريقة تحويل العربون.',
+      depTitle: 'العربون المطلوب',
+      depBody: { f: 'حوّلي المبلغ بإحدى الطرق التالية ليبدأ {store} في تجهيز طلبك.', m: 'حوّل المبلغ بإحدى الطرق التالية ليبدأ {store} في تجهيز طلبك.', n: 'يُرجى تحويل المبلغ بإحدى الطرق التالية ليبدأ {store} في تجهيز طلبك.' },
+      depOpen: 'فتح الرابط',
+      depSend: { f: 'أرسلي صورة التحويل', m: 'أرسل صورة التحويل', n: 'إرسال صورة التحويل' },
+      depSendNote: 'بعد التحويل أرسل صورته إلى المتجر.',
+      depDone: 'إذا تم التحويل بالفعل فلا داعي لتكراره.',
+      depMsg: 'مرحبًا، هذه صورة تحويل عربون الطلب {n} بقيمة {a}.',
+      okBodyDep: 'بقيت خطوة واحدة: تحويل العربون.',
       approx: 'الحساب بعد التعديل تقريبي، ويؤكده المتجر.',
       delivery: 'التوصيل',
       address: 'العنوان',
@@ -354,6 +373,17 @@
       paid: 'Paid',
       due: 'Due on delivery',
       paidFull: 'Fully paid',
+      depNow: 'Deposit before we prepare it',
+      depRest: 'Due on delivery',
+      depHint: 'After you confirm, you will see how to pay the deposit.',
+      depTitle: 'Deposit required',
+      depBody: 'Pay using any of these methods so {store} can start preparing your order.',
+      depOpen: 'Open link',
+      depSend: 'Send transfer screenshot',
+      depSendNote: 'After paying, send the screenshot to the shop.',
+      depDone: 'Already paid? No need to pay again.',
+      depMsg: 'Hi, this is the deposit transfer for order {n}, amount {a}.',
+      okBodyDep: 'One step left: pay the deposit.',
       approx: 'The total after changes is an estimate; the shop will confirm it.',
       delivery: 'Delivery',
       address: 'Address',
@@ -569,14 +599,69 @@
     wait: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     err: '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>',
   };
+  // ── العربون ──
+  // المبلغ المطلوب دلوقتي، أو 0 (مش مطلوب، أو التطبيق قال إنه وصل/اتلغى)
+  function depositDue() {
+    const d = data && data.deposit;
+    if (!d || !Array.isArray(d.methods) || !d.methods.length || !data.order) return 0;
+    if (trk && trk.deposit === 'done') return 0;
+    return Math.max(0, Math.min(Number(d.amount) || 0, totals().due));
+  }
+
+  function depositEl(vars) {
+    const due = depositDue();
+    if (!due) return null;
+    const s = data.store || {};
+    const rows = data.deposit.methods.slice(0, 6)
+      .filter((m) => m && typeof m.name === 'string' && typeof m.value === 'string' && m.value.trim())
+      .map((m) => {
+        const v = m.value.trim();
+        const isLink = /^https:\/\/[^\s]+$/i.test(v);
+        let act = null;
+        if (isLink) act = h('a', { class: 'mini', href: v, target: '_blank', rel: 'noopener noreferrer', text: t('depOpen') });
+        else if (navigator.clipboard) {
+          act = h('button', { type: 'button', class: 'mini', text: t('copy'), 'aria-label': t('copy') + ' ' + m.name,
+            onclick: (ev) => {
+              const b = ev.currentTarget;
+              navigator.clipboard.writeText(v).then(() => {
+                b.textContent = t('copied');
+                setTimeout(() => { b.textContent = t('copy'); }, 1800);
+              }).catch(() => {});
+            } });
+        }
+        return h('div', { class: 'pay' },
+          h('div', { class: 'who' }, h('div', { class: 'nm' }, bidi(m.name)), h('div', { class: 'val num', dir: 'ltr', text: v })), act);
+      });
+    if (!rows.length) return null;
+    const msg = t('depMsg', { n: (data.order && data.order.number) || '', a: fmt(due) });
+    const wa = s.whatsapp && /^\d{8,15}$/.test(s.whatsapp)
+      ? h('a', { class: 'btn primary block', target: '_blank', rel: 'noopener', text: t('depSend'),
+          href: `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(msg)}` })
+      : h('p', { class: 'muted', text: t('depSendNote') });
+    return h('section', { class: 'card', id: 'deposit' }, h('h2', { text: t('depTitle') }),
+      h('p', { class: 'dep-amt num' }, h('bdi', { dir: 'ltr', text: fmt(due) })),
+      h('p', { class: 'muted', style: 'margin-bottom:12px', text: t('depBody', vars) }),
+      rows, wa, h('p', { class: 'note', text: t('depDone') }));
+  }
+
+  // سطر المطلوب عند الاستلام، ومعاه العربون لو مطلوب
+  function dueRows(tt, dep) {
+    if (!tt.due) return row('due', t('paidFull'), '');
+    if (!dep) return row('due', t('due'), fmt(tt.due));
+    return [row('due', t('depNow'), fmt(dep)), row('', t('depRest'), fmt(tt.due - dep))];
+  }
+
   function stateView(kind, titleKey, bodyKey, vars) {
     $('bar').hidden = true;
+    const dep = titleKey === 'okTitle' ? depositEl(vars) : null;
+    if (dep) bodyKey = 'okBodyDep';
     const badge = h('div', { class: `badge ${kind}` });
     badge.innerHTML = ICONS[kind];
     fill(app, 
       h('section', { class: 'card lift state' },
         badge, h('h1', { text: t(titleKey, vars) }), h('p', { class: 'muted', text: t(bodyKey, vars) }),
-        links(data && data.store)),
+        dep ? null : links(data && data.store)),
+      dep, dep ? links(data && data.store) : null,
       foot());
   }
 
@@ -713,7 +798,8 @@
         tt.discount ? row('', t('discount'), '−' + fmt(tt.discount)) : null,
         row('total', t('total'), fmt(tt.total)),
         tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
-        row('due', tt.due ? t('due') : t('paidFull'), tt.due ? fmt(tt.due) : ''),
+        dueRows(tt, depositDue()),
+        depositDue() ? h('p', { class: 'note', text: t('depHint') }) : null,
         editing ? h('p', { class: 'note', text: t('approx') }) : null),
       h('section', { class: 'card' }, h('h2', { text: t('delivery') }), delivery),
       links(p.store),
@@ -830,8 +916,11 @@
         h('span', { class: 'num', text: fmt((Number(i.price) || 0) * i.qty) }))),
       row('total', t('total'), fmt(tt.total)),
       tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
-      row('due', tt.due ? t('due') : t('paidFull'), tt.due ? fmt(tt.due) : ''));
+      dueRows(tt, depStage() ? depositDue() : 0));
   }
+
+  // طريقة التحويل بتظهر بعد التأكيد وقبل الشحن بس
+  const depStage = () => ['confirmed', 'preparing'].includes(stageNow());
 
   function trackView() {
     $('bar').hidden = true;
@@ -841,11 +930,13 @@
     const vars = { store: name || t('theStore'), Store: name || t('theStoreCap') };
     const o = (data && data.order) || {};
     const upd = when(trk && trk.updated);
+    const dep = !lookupMode && depStage() ? depositEl(vars) : null;
     fill(app,
       h('section', { class: 'card lift' },
         h('p', { class: 'hello', text: t(hk, vars) }),
-        h('p', { class: 'muted', text: t(bk, vars) }),
+        h('p', { class: 'muted', text: t(dep ? 'okBodyDep' : bk, vars) }),
         o.number ? h('span', { class: 'chip num', text: t('orderNo', { n: o.number }) }) : null),
+      dep,
       h('section', { class: 'card' }, stepsEl(stage), upd ? h('p', { class: 'upd num', text: t('updated', { t: upd }) }) : null),
       shipEl(),
       lookupMode ? null : orderEl(),

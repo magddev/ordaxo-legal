@@ -604,7 +604,7 @@
   function depositDue() {
     const d = data && data.deposit;
     if (!d || !Array.isArray(d.methods) || !d.methods.length || !data.order) return 0;
-    if (trk && trk.deposit === 'done') return 0;
+    if (trk && (trk.deposit === 'done' || trk.deposit === 'paid')) return 0;
     return Math.max(0, Math.min(Number(d.amount) || 0, totals().due));
   }
 
@@ -682,7 +682,9 @@
     const delivery = Number(o.delivery) || 0;
     const discount = Math.min(Number(o.discount) || 0, sub);
     const total = changed ? sub + delivery - discount : Number(o.total) || 0;
-    const paid = Number(o.paid) || 0;
+    // العربون وصل بعد ما الرابط اتعمل: بيتحسب مع المدفوع
+    const dep = trk && trk.deposit === 'paid' && data.deposit ? Number(data.deposit.amount) || 0 : 0;
+    const paid = Math.min(total, (Number(o.paid) || 0) + dep);
     return { sub, delivery, discount, total, paid, due: Math.max(0, total - paid) };
   }
 

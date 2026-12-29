@@ -116,7 +116,7 @@
   .row.total { color: var(--ink); font-weight: 700; font-size: 15px; border-top: 1px dashed var(--line); margin-top: 6px; padding-top: 10px; }
   .row.due { color: var(--ink); font-weight: 700; font-size: 16px; }
   .row.due span:last-child { color: var(--brand); }
-  .row .num, .item .price { direction: ltr; unicode-bidi: isolate; }
+  .row .num, .item .price { unicode-bidi: isolate; }
   .note { font-size: 12px; color: var(--ink-3); margin: 8px 0 0; }
 
   label { display: block; font-size: 13px; color: var(--ink-2); margin: 10px 0 6px; }
@@ -605,7 +605,10 @@
     const d = data && data.deposit;
     if (!d || !Array.isArray(d.methods) || !d.methods.length || !data.order) return 0;
     if (trk && (trk.deposit === 'done' || trk.deposit === 'paid')) return 0;
-    return Math.max(0, Math.min(Number(d.amount) || 0, totals().due));
+    const tt = totals();
+    // اللي وصل من العربون بعد ما الرابط اتعمل بيتشال منه
+    const got = tt.paid - (Number(data.order.paid) || 0);
+    return Math.max(0, Math.min((Number(d.amount) || 0) - got, tt.due));
   }
 
   function depositEl(vars) {
@@ -639,7 +642,7 @@
           href: `https://wa.me/${s.whatsapp}?text=${encodeURIComponent(msg)}` })
       : h('p', { class: 'muted', text: t('depSendNote') });
     return h('section', { class: 'card', id: 'deposit' }, h('h2', { text: t('depTitle') }),
-      h('p', { class: 'dep-amt num' }, h('bdi', { dir: 'ltr', text: fmt(due) })),
+      h('p', { class: 'dep-amt num' }, h('bdi', { dir: lang === 'en' ? 'ltr' : 'rtl', text: fmt(due) })),
       h('p', { class: 'muted', style: 'margin-bottom:12px', text: t('depBody', vars) }),
       rows, wa, h('p', { class: 'note', text: t('depDone') }));
   }
@@ -684,7 +687,9 @@
     const total = changed ? sub + delivery - discount : Number(o.total) || 0;
     // العربون وصل بعد ما الرابط اتعمل: بيتحسب مع المدفوع
     const dep = trk && trk.deposit === 'paid' && data.deposit ? Number(data.deposit.amount) || 0 : 0;
-    const paid = Math.min(total, (Number(o.paid) || 0) + dep);
+    // got: إجمالي المدفوع لما جزء بس من العربون يوصل
+    const got = Number(trk && trk.got) || 0;
+    const paid = Math.min(total, Math.max(got, (Number(o.paid) || 0) + dep));
     return { sub, delivery, discount, total, paid, due: Math.max(0, total - paid) };
   }
 
@@ -797,7 +802,7 @@
         h('h2', { text: t('summary') }),
         row('', t('subtotal'), fmt(tt.sub)),
         tt.delivery ? row('', t('shippingFee'), fmt(tt.delivery)) : null,
-        tt.discount ? row('', t('discount'), '−' + fmt(tt.discount)) : null,
+        tt.discount ? row('', t('discount'), '\u200E−' + fmt(tt.discount)) : null,
         row('total', t('total'), fmt(tt.total)),
         tt.paid ? row('', t('paid'), fmt(tt.paid)) : null,
         dueRows(tt, depositDue()),
